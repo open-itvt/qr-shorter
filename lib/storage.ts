@@ -47,6 +47,7 @@ interface StorageEngine {
   getStats(code: string): Promise<LinkStats | null>;
   getStatsByPublicId(publicId: string): Promise<LinkStats | null>;
   cleanupExpiredLinks?(): Promise<number>;
+  removeStoredUserAgents?(): Promise<void>;
 }
 
 const createCode = customAlphabet(
@@ -678,6 +679,39 @@ class RedisStorage implements StorageEngine {
 }
 
 class RedisStorageWithCleanup extends RedisStorage {
+  /** One-off migration: older events hold the full user agent of the visitor. */
+  async removeStoredUserAgents(): Promise<void> {
+    const doneKey = "qr:migrations:remove-user-agents";
+    if (await this.redis.exists(doneKey)) return;
+
+    // Runs inside Redis, so a visit recorded at the same time cannot shift the list.
+    const script = `
+      local changed = 0
+      for _, key in ipairs(KEYS) do
+        for index, item in ipairs(redis.call("LRANGE", key, 0, -1)) do
+          local ok, event = pcall(cjson.decode, item)
+          if ok and type(event) == "table" and event.userAgent ~= nil then
+            event.userAgent = nil
+            redis.call("LSET", key, index - 1, cjson.encode(event))
+            changed = changed + 1
+          end
+        end
+      end
+      return changed
+    `;
+
+    let cursor = "0";
+    let changed = 0;
+    do {
+      const [next, keys] = await this.redis.scan(cursor, { match: this.eventsKey("*"), count: 200 });
+      cursor = String(next);
+      if (keys.length > 0) changed += Number(await this.redis.eval(script, keys, []));
+    } while (cursor !== "0");
+
+    await this.redis.set(doneKey, new Date().toISOString());
+    console.log(`Removed user agents from ${changed} stored events.`);
+  }
+
   async cleanupExpiredLinks(): Promise<number> {
     const history = await this.redis.lrange<string>(this.historyKey(), 0, 499);
     let deleted = 0;
