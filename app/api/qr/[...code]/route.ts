@@ -5,9 +5,10 @@ import { isLinkExpired, storage } from "@/lib/storage";
 
 export async function GET(
   request: Request,
-  context: { params: Promise<{ code: string }> },
+  context: { params: Promise<{ code: string[] }> },
 ) {
-  const { code } = await context.params;
+  // Links made with the API have a slash in their code: a/{code}.
+  const code = (await context.params).code.join("/");
   const link = await storage.getByCode(code);
   if (!link || isLinkExpired(link)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -17,6 +18,7 @@ export async function GET(
   const qrDestination = `${baseUrl}/${link.code}?src=qr`;
   const requestUrl = new URL(request.url);
   const format = requestUrl.searchParams.get("format") === "jpg" ? "jpg" : "svg";
+  const fileName = `qr-${code.replace("/", "-")}`;
   const shouldDownload = requestUrl.searchParams.get("download") === "1";
 
   if (format === "jpg") {
@@ -38,7 +40,7 @@ export async function GET(
         "Content-Type": "image/jpeg",
         "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
         ...(shouldDownload
-          ? { "Content-Disposition": `attachment; filename="qr-${code}.jpg"` }
+          ? { "Content-Disposition": `attachment; filename="${fileName}.jpg"` }
           : {}),
       },
     });
@@ -60,7 +62,7 @@ export async function GET(
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
       ...(shouldDownload
-        ? { "Content-Disposition": `attachment; filename="qr-${code}.svg"` }
+        ? { "Content-Disposition": `attachment; filename="${fileName}.svg"` }
         : {}),
     },
   });

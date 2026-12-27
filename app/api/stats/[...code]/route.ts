@@ -4,9 +4,10 @@ import { storage } from "@/lib/storage";
 
 export async function GET(
   _request: Request,
-  context: { params: Promise<{ code: string }> },
+  context: { params: Promise<{ code: string[] }> },
 ) {
-  const { code } = await context.params;
+  // Links made with the API have a slash in their code: a/{code}.
+  const code = (await context.params).code.join("/");
   const stats = await storage.getStats(code);
 
   if (!stats) {

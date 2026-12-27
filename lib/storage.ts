@@ -4,6 +4,7 @@ import { customAlphabet } from "nanoid";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { API_CODE_PREFIX, MAX_API_CODE_LENGTH } from "@/lib/api-code";
 import { BROWSERS, type Browser, type BrowserCounts } from "@/lib/browsers";
 import { isReservedCode, isValidCode } from "@/lib/custom-code";
 import { DEVICES, type Device, type DeviceCounts } from "@/lib/devices";
@@ -45,6 +46,8 @@ type LinkStats = LinkRecord & {
 
 type CreateShortLinkOptions = {
   code?: string | null;
+  /** Makes a separate link under /a/ with a random code of at least this length. */
+  apiCodeLength?: number;
   expiresAt?: string | null;
   message?: string | null;
 };
@@ -64,6 +67,25 @@ const createCode = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
   7,
 );
+
+const ATTEMPTS_PER_LENGTH = 5;
+
+/** Codes to try in turn. API codes get longer when the ones of a given length are taken. */
+function* getCandidateCodes(customCode: string | null, apiCodeLength?: number): Generator<string> {
+  if (customCode) {
+    yield customCode;
+    return;
+  }
+
+  if (apiCodeLength === undefined) {
+    for (let attempt = 0; attempt < 8; attempt++) yield createCode();
+    return;
+  }
+
+  for (let length = apiCodeLength; length <= MAX_API_CODE_LENGTH; length++) {
+    for (let attempt = 0; attempt < ATTEMPTS_PER_LENGTH; attempt++) yield API_CODE_PREFIX + createCode(length);
+  }
+}
 
 function normalizeRow(row: {
   code: string;
@@ -251,11 +273,15 @@ class SqliteStorage implements StorageEngine {
     const publicId = randomUUID();
     const customCode = normalizeCustomCode(options.code);
     const expiresAt = normalizeExpiresAt(options.expiresAt);
-    const wantsDedicatedLink = customCode !== null || expiresAt !== null || (options.message != null && options.message.length > 0);
+    const wantsDedicatedLink =
+      customCode !== null ||
+      options.apiCodeLength !== undefined ||
+      expiresAt !== null ||
+      (options.message != null && options.message.length > 0);
 
     const existing = this.db
       .prepare(
-        "SELECT code, public_id, url, created_at, last_accessed_at, total_clicks, qr_scans, expires_at, message FROM links WHERE url = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY created_at ASC LIMIT 1",
+        `SELECT code, public_id, url, created_at, last_accessed_at, total_clicks, qr_scans, expires_at, message FROM links WHERE url = ? AND code NOT LIKE '${API_CODE_PREFIX}%' AND (expires_at IS NULL OR expires_at > ?) ORDER BY created_at ASC LIMIT 1`,
       )
       .get(url, now) as
       | {
@@ -280,8 +306,7 @@ class SqliteStorage implements StorageEngine {
         }
       }
 
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const code = customCode ?? createCode();
+      for (const code of getCandidateCodes(customCode, options.apiCodeLength)) {
         const canonicalPublicId = randomUUID();
         try {
 this.db
@@ -528,7 +553,11 @@ class RedisStorage implements StorageEngine {
     const customCode = normalizeCustomCode(options.code);
     const expiresAt = normalizeExpiresAt(options.expiresAt);
     const message = options.message;
-    const wantsDedicatedLink = customCode !== null || expiresAt !== null || (message != null && message.length > 0);
+    const wantsDedicatedLink =
+      customCode !== null ||
+      options.apiCodeLength !== undefined ||
+      expiresAt !== null ||
+      (message != null && message.length > 0);
 
     let code = wantsDedicatedLink ? null : await this.redis.get<string>(this.urlKey(url));
     if (code) {
@@ -539,19 +568,11 @@ class RedisStorage implements StorageEngine {
     }
 
     if (!code) {
-      if (customCode) {
-        const exists = await this.redis.exists(this.linkKey(customCode));
-        if (exists) {
-          throw new Error("This custom code is already in use.");
-        }
-        code = customCode;
-      }
-
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const candidate = customCode ?? createCode();
+      for (const candidate of getCandidateCodes(customCode, options.apiCodeLength)) {
         const key = this.linkKey(candidate);
-        const exists = await this.redis.exists(key);
-        if (exists) {
+        // Claims the code in one step, so two requests cannot get the same one.
+        const isClaimed = await this.redis.hsetnx(key, "code", candidate);
+        if (!isClaimed) {
           if (customCode) {
             throw new Error("This custom code is already in use.");
           }
@@ -559,7 +580,6 @@ class RedisStorage implements StorageEngine {
         }
 
         await this.redis.hset(key, {
-          code: candidate,
           publicId: randomUUID(),
           url,
           createdAt: now,

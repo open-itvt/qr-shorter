@@ -126,7 +126,7 @@ export default async function StatsDetailsPage({ params }: StatsPageProps) {
               />
               <a
                 href={`/api/qr/${stats.code}?format=jpg&download=1`}
-                download={`qr-${stats.code}.jpg`}
+                download={`qr-${stats.code.replace("/", "-")}.jpg`}
                 className="btn-secondary w-full"
               >
                 {t.qr.download}
