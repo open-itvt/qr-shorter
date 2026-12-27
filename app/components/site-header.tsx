@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import pl from "@/locales/pl.json";
+import pl from "@/locales/pl-legacy.json";
 import LanguageAccessibilityModal from "@/app/components/language-accessibility-modal";
 
 type SiteHeaderProps = {

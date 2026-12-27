@@ -6,7 +6,7 @@ import { getBaseUrl } from "@/lib/base-url";
 import { storage } from "@/lib/storage";
 import SiteHeader from "@/app/components/site-header";
 import LocalizedCopyableLinkRow from "@/app/components/localized-copyable-link-row";
-import pl from "@/locales/pl.json";
+import pl from "@/locales/pl-legacy.json";
 import { siteName } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";

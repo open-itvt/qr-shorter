@@ -6,7 +6,7 @@ import Link from "next/link";
 import CopyableLinkRow from "@/app/components/copyable-link-row";
 import SiteHeader from "@/app/components/site-header";
 import Localized from "@/app/components/Localized";
-import pl from "@/locales/pl.json";
+import pl from "@/locales/pl-legacy.json";
 
 type ApiResult = {
   code: string;

@@ -1,72 +1,154 @@
 {
-  "openHistory": "Otwórz historię",
-  "history": "Historia",
-  "historyTitle": "Historia",
-  "switchToEnglish": "Przełącz na angielski",
-  "switchToPolish": "Przełącz na polski",
-  "pl": "PL",
-  "en": "EN",
-  "switchTheme": "Zmień motyw",
-  "accessibility": {
-    "open": "Otwórz ustawienia języka i dostępności",
-    "title": "Ustawienia języka i dostępności",
-    "description": "Wybierz język, kontrast i krój pisma. Zmiany wizualne działają od razu, a zmiana języka odświeża stronę.",
-    "chooseLanguage": "Wybierz język",
-    "chooseContrast": "Wybierz kontrast",
-    "chooseFont": "Wybierz krój pisma",
-    "chooseFontSize": "Wybierz rozmiar czcionki",
-    "redirectNotifications": "Powiadomienia o przekierowaniu",
-    "redirectNotificationsDescription": "Pokazuj komunikat o przekierowaniu na stronach skróconych linków.",
-    "disableNotifications": "Wyłącz powiadomienia",
-    "enableNotifications": "Włącz powiadomienia",
-    "close": "Zamknij okno wyboru języka",
-    "reset": "Przywróć domyślne ustawienia",
-    "polish": "Polski",
-    "english": "Angielski",
-    "currentLanguage": "Aktualny język",
-    "current": "Aktualnie wybrane",
-    "reloadNote": "Naciśnij, aby zmienić",
-    "contrastDefault": "Standardowy",
-    "contrastYellow": "Żółty",
-    "contrastMono": "Czarno-biały",
+  "header": {
+    "history": "Historia linków",
+    "settings": "Ustawienia",
+    "toLight": "Włącz jasny motyw",
+    "toDark": "Włącz ciemny motyw"
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "close": "Zamknij",
+    "preview": "Podgląd Twojego linku",
+    "theme": "Motyw",
+    "themeLight": "Jasny",
+    "themeDark": "Ciemny",
+    "themeAuto": "Systemowy",
+    "contrast": "Kontrast",
+    "contrastDefault": "Standard",
+    "contrastHigh": "Wysoki",
+    "contrastExtra": "Maksymalny",
+    "font": "Krój pisma",
     "fontDefault": "Domyślny",
     "fontReadable": "Czytelny",
-    "fontSerif": "Szeryfowy"
-  },
-  "homeDescription": "Skróć długie adresy URL, generuj kody QR i mierz kliknięcia oraz skany w jednym miejscu.",
-  "stats": {
-    "linkDetailsPrefix": "Szczegóły",
-    "linkDetailsSuffix": "linku",
-    "subtitle": "Statystyki i szczegóły linku",
-    "qrCode": "Kod QR",
-    "downloadQr": "Pobierz QR (JPG)",
-    "statistics": "Statystyki",
-    "redirects": "Przekierowania:",
-    "qrScans": "Skanowania QR:",
-    "created": "Utworzono:",
-    "lastAccessed": "Ostatni dostęp:",
-    "never": "Nigdy"
-  },
-  "copy": {
-    "shortLink": "Link skrócony",
-    "originalUrl": "Oryginalny URL",
-    "statsUrl": "Adres statystyk",
-    "copy": "Kopiuj",
-    "copied": "Skopiowano",
-    "copySuccess": "Link skopiowany do schowka.",
-    "copyError": "Nie udało się skopiować linku."
+    "fontSerif": "Szeryfowy",
+    "fontSize": "Rozmiar tekstu",
+    "smaller": "Zmniejsz tekst",
+    "bigger": "Powiększ tekst",
+    "language": "Język",
+    "redirectScreen": "Ekran przed przekierowaniem",
+    "redirectScreenHint": "5 sekund na sprawdzenie adresu",
+    "instant": "Zmiany działają od razu",
+    "reset": "Przywróć domyślne"
   },
   "home": {
-    "urlHelper": "Wklej pełny adres zaczynający się od http:// lub https://.",
-    "expiryHelper": "Wygaśnięcie ustawia limit ważności linku."
+    "titleAccent": "Skracaj linki",
+    "titleRest": ", generuj kody QR i śledź statystyki",
+    "description": "Krótki link, kod QR i liczba kliknięć w jednym miejscu.",
+    "urlLabel": "Długi link do skrócenia",
+    "urlPlaceholder": "Wklej długi link",
+    "paste": "Wklej",
+    "clear": "Wyczyść",
+    "submit": "Skróć link",
+    "submitting": "Skracam…",
+    "moreOptions": "Więcej opcji",
+    "fewerOptions": "Mniej opcji",
+    "codeLabel": "Własna końcówka linku",
+    "codePlaceholder": "jesien",
+    "codeHint": "Od 5 do 30 znaków. Puste pole: wylosujemy kod.",
+    "expiryLabel": "Ważność linku",
+    "expiryNone": "Bez limitu",
+    "expiryDate": "Data",
+    "expiryDays": "Dni",
+    "expiryDateLabel": "Data wygaśnięcia",
+    "expiryDateHint": "Link działa do końca tego dnia (23:59).",
+    "expiryDaysLabel": "dni od utworzenia"
+  },
+  "errors": {
+    "url": "Wklej pełny adres, np. https://example.com",
+    "clipboard": "Przeglądarka nie dała dostępu do schowka. Wklej link ręcznie.",
+    "code": "Końcówka może mieć od 5 do 30 znaków: litery bez polskich znaków, cyfry, myślnik i podkreślenie.",
+    "codeTaken": "Ta końcówka jest już zajęta. Wybierz inną.",
+    "expiryDate": "Wybierz dzisiejszą lub późniejszą datę.",
+    "expiryDays": "Podaj liczbę dni od 1 do 365.",
+    "rateLimit": "Za dużo linków naraz. Spróbuj ponownie za {seconds} s.",
+    "generic": "Nie udało się skrócić linku. Spróbuj ponownie."
+  },
+  "result": {
+    "title": "Link gotowy",
+    "clicks": {
+      "one": "kliknięcie",
+      "few": "kliknięcia",
+      "many": "kliknięć",
+      "other": "kliknięć"
+    },
+    "qrScans": {
+      "one": "skan QR",
+      "few": "skany QR",
+      "many": "skanów QR",
+      "other": "skanów QR"
+    },
+    "stats": "Statystyki",
+    "statsWarning": "Nie udostępniaj publicznie adresu statystyk.",
+    "another": "Skróć następny link"
+  },
+  "copy": {
+    "link": "Kopiuj link",
+    "copied": "Skopiowano",
+    "failed": "Nie udało się skopiować"
+  },
+  "qr": {
+    "title": "Kod QR",
+    "alt": "Kod QR do {url}",
+    "download": "Pobierz QR (JPG)"
+  },
+  "stats": {
+    "title": "Statystyki",
+    "leadsTo": "Prowadzi do",
+    "total": {
+      "one": "wejście",
+      "few": "wszystkie wejścia",
+      "many": "wszystkich wejść",
+      "other": "wszystkich wejść"
+    },
+    "fromQr": "w tym z kodu QR",
+    "refresh": "Odśwież",
+    "refreshing": "Odświeżam",
+    "refreshed": "Odświeżono",
+    "created": "Utworzono",
+    "lastAccessed": "Ostatnie otwarcie",
+    "never": "Jeszcze nie",
+    "expires": "Wygasa",
+    "expired": "Wygasł",
+    "noExpiry": "Bez limitu",
+    "privateTitle": "Prywatny adres do tej strony",
+    "privateHint": "Tylko kto go zna, widzi te dane",
+    "copyPrivate": "Kopiuj prywatny adres statystyk",
+    "description": "Statystyki i szczegóły linku"
   },
   "redirect": {
-    "title": "Przekierowanie",
-    "description": "Za chwilę nastąpi przekierowanie do docelowej strony.",
-    "fallback": "Jeśli przekierowanie nie nastąpi automatycznie, użyj linku poniżej.",
+    "countdown": {
+      "one": "Za {count} sekundę przejdziesz do",
+      "few": "Za {count} sekundy przejdziesz do",
+      "many": "Za {count} sekund przejdziesz do",
+      "other": "Za {count} sekundy przejdziesz do"
+    },
+    "opening": "Otwieram",
+    "paused": "Zatrzymano. Ten link prowadzi do",
+    "message": "Wiadomość od autora linku",
     "proceed": "Przejdź teraz",
-    "stay": "Zostań na tej stronie",
-    "countdown": "Przekierowanie nastąpi za {seconds} s."
+    "pause": "Zatrzymaj",
+    "resume": "Wznów odliczanie",
+    "skip": "Następnym razem przejdź od razu"
+  },
+  "notFound": {
+    "title": "Ten link nie działa",
+    "description": "Adres jest nieprawidłowy, wygasł albo został usunięty. Sprawdź, czy nie ma w nim literówki.",
+    "shorten": "Skróć nowy link",
+    "history": "Zobacz historię linków"
+  },
+  "history": {
+    "title": "Historia linków",
+    "description": "Linki skrócone w tej przeglądarce.",
+    "emptyTitle": "Nie masz jeszcze żadnych linków",
+    "emptyDescription": "Skrócone linki pojawią się tutaj, w tej przeglądarce.",
+    "shorten": "Skróć link",
+    "listLabel": "Lista skróconych linków",
+    "createdAt": "Utworzono",
+    "copy": "Kopiuj",
+    "stats": "Statystyki",
+    "downloadQr": "Pobierz QR"
+  },
+  "footer": {
+    "privacy": "Prywatność"
   }
 }
-

@@ -1,0 +1,154 @@
+{
+  "header": {
+    "history": "Link history",
+    "settings": "Settings",
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "preview": "Preview of your link",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeAuto": "System",
+    "contrast": "Contrast",
+    "contrastDefault": "Standard",
+    "contrastHigh": "High",
+    "contrastExtra": "Maximum",
+    "font": "Font",
+    "fontDefault": "Default",
+    "fontReadable": "Readable",
+    "fontSerif": "Serif",
+    "fontSize": "Text size",
+    "smaller": "Smaller text",
+    "bigger": "Larger text",
+    "language": "Language",
+    "redirectScreen": "Screen before redirect",
+    "redirectScreenHint": "5 seconds to check the address",
+    "instant": "Changes apply right away",
+    "reset": "Restore defaults"
+  },
+  "home": {
+    "titleAccent": "Shorten URLs",
+    "titleRest": ", generate QR codes, and track links",
+    "description": "A short link, a QR code, and a click count in one place.",
+    "urlLabel": "Long link to shorten",
+    "urlPlaceholder": "Paste a long link",
+    "paste": "Paste",
+    "clear": "Clear",
+    "submit": "Shorten link",
+    "submitting": "Shortening…",
+    "moreOptions": "More options",
+    "fewerOptions": "Fewer options",
+    "codeLabel": "Custom link ending",
+    "codePlaceholder": "autumn",
+    "codeHint": "5 to 30 characters. Leave empty for a random code.",
+    "expiryLabel": "Link expiry",
+    "expiryNone": "No limit",
+    "expiryDate": "Date",
+    "expiryDays": "Days",
+    "expiryDateLabel": "Expiry date",
+    "expiryDateHint": "The link works until the end of that day (23:59).",
+    "expiryDaysLabel": "days from creation"
+  },
+  "errors": {
+    "url": "Paste a full address, e.g. https://example.com",
+    "clipboard": "The browser blocked access to the clipboard. Paste the link by hand.",
+    "code": "The ending can have 5 to 30 characters: letters, digits, dashes, and underscores.",
+    "codeTaken": "This ending is already taken. Choose another one.",
+    "expiryDate": "Choose today or a later date.",
+    "expiryDays": "Enter a number of days from 1 to 365.",
+    "rateLimit": "Too many links at once. Try again in {seconds} s.",
+    "generic": "The link could not be shortened. Try again."
+  },
+  "result": {
+    "title": "Your link is ready",
+    "clicks": {
+      "one": "click",
+      "few": "clicks",
+      "many": "clicks",
+      "other": "clicks"
+    },
+    "qrScans": {
+      "one": "QR scan",
+      "few": "QR scans",
+      "many": "QR scans",
+      "other": "QR scans"
+    },
+    "stats": "Statistics",
+    "statsWarning": "Do not share the statistics address publicly.",
+    "another": "Shorten another link"
+  },
+  "copy": {
+    "link": "Copy link",
+    "copied": "Copied",
+    "failed": "Could not copy"
+  },
+  "qr": {
+    "title": "QR code",
+    "alt": "QR code for {url}",
+    "download": "Download QR (JPG)"
+  },
+  "stats": {
+    "title": "Statistics",
+    "leadsTo": "Leads to",
+    "total": {
+      "one": "total visit",
+      "few": "total visits",
+      "many": "total visits",
+      "other": "total visits"
+    },
+    "fromQr": "from the QR code",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing",
+    "refreshed": "Refreshed",
+    "created": "Created",
+    "lastAccessed": "Last opened",
+    "never": "Not yet",
+    "expires": "Expires",
+    "expired": "Expired",
+    "noExpiry": "No limit",
+    "privateTitle": "Private address of this page",
+    "privateHint": "Only people who know it see this data",
+    "copyPrivate": "Copy the private statistics address",
+    "description": "Details and statistics for this short link."
+  },
+  "redirect": {
+    "countdown": {
+      "one": "In {count} second you will go to",
+      "few": "In {count} seconds you will go to",
+      "many": "In {count} seconds you will go to",
+      "other": "In {count} seconds you will go to"
+    },
+    "opening": "Opening",
+    "paused": "Paused. This link leads to",
+    "message": "Message from the link's author",
+    "proceed": "Go now",
+    "pause": "Pause",
+    "resume": "Resume countdown",
+    "skip": "Next time, go straight there"
+  },
+  "notFound": {
+    "title": "This link does not work",
+    "description": "The address is invalid, has expired, or was removed. Check it for typos.",
+    "shorten": "Shorten a new link",
+    "history": "See link history"
+  },
+  "history": {
+    "title": "Link history",
+    "description": "Links shortened in this browser.",
+    "emptyTitle": "You have no links yet",
+    "emptyDescription": "Links you shorten will appear here, in this browser.",
+    "shorten": "Shorten a link",
+    "listLabel": "List of short links",
+    "createdAt": "Created",
+    "copy": "Copy",
+    "stats": "Statistics",
+    "downloadQr": "Download QR"
+  },
+  "footer": {
+    "privacy": "Privacy"
+  }
+}
