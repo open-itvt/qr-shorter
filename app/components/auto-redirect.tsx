@@ -20,6 +20,9 @@ function getHostname(url: string): string {
   }
 }
 
+/** How long the check mark is shown after the countdown. Matches --animate-check in globals.css. */
+const CHECK_DURATION_MS = 800;
+
 /** Countdown drawn as a QR finder pattern. */
 function CountdownMarker({ progress, isPaused, children }: { progress: number; isPaused: boolean; children?: React.ReactNode }) {
   return (
@@ -60,7 +63,8 @@ export default function AutoRedirect({ targetUrl, message, delaySeconds = 5 }: A
   const { redirectScreen } = usePreferences();
   const [secondsLeft, setSecondsLeft] = useState(delaySeconds);
   const [isPaused, setIsPaused] = useState(false);
-  const isOpening = secondsLeft <= 0;
+  const [isSkipped, setIsSkipped] = useState(false);
+  const isOpening = isSkipped || secondsLeft <= 0;
 
   // Only the choice saved before this visit skips the screen: the checkbox is about next time.
   useEffect(() => {
@@ -70,10 +74,11 @@ export default function AutoRedirect({ targetUrl, message, delaySeconds = 5 }: A
   }, [targetUrl]);
 
   useEffect(() => {
-    if (isOpening) {
-      window.location.replace(targetUrl);
-    }
-  }, [isOpening, targetUrl]);
+    if (!isOpening) return;
+    // "Go now" leaves at once; the countdown lets the check mark finish first.
+    const timer = window.setTimeout(() => window.location.replace(targetUrl), isSkipped ? 0 : CHECK_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [isOpening, isSkipped, targetUrl]);
 
   useEffect(() => {
     if (isPaused || isOpening) return;
@@ -94,7 +99,13 @@ export default function AutoRedirect({ targetUrl, message, delaySeconds = 5 }: A
   return (
     <div className="flex flex-col items-center text-center">
       <CountdownMarker progress={isPaused ? 1 : secondsLeft / delaySeconds} isPaused={isPaused && !isOpening}>
-        {isOpening ? null : secondsLeft}
+        {isOpening ? (
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m6 12.5 4 4 8-9" pathLength="100" strokeDasharray="100" className="motion-safe:animate-check" />
+          </svg>
+        ) : (
+          secondsLeft
+        )}
       </CountdownMarker>
 
       <p className="mt-5 text-[0.9375rem] text-muted">{status}</p>
@@ -121,10 +132,15 @@ export default function AutoRedirect({ targetUrl, message, delaySeconds = 5 }: A
         </section>
       ) : null}
 
-      <button type="button" onClick={() => setSecondsLeft(0)} className="btn-primary mt-6 w-full">
+      <button type="button" onClick={() => setIsSkipped(true)} className="btn-primary mt-6 w-full">
         {t.redirect.proceed}
       </button>
-      <button type="button" onClick={() => setIsPaused((paused) => !paused)} className="btn-secondary mt-3 w-full">
+      <button
+        type="button"
+        disabled={isOpening}
+        onClick={() => setIsPaused((paused) => !paused)}
+        className="btn-secondary mt-3 w-full disabled:opacity-60"
+      >
         {isPaused ? t.redirect.resume : t.redirect.pause}
       </button>
 
