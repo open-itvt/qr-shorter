@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import AutoRedirect from "@/app/components/auto-redirect";
 import SiteHeader from "@/app/components/site-header";
@@ -72,9 +72,6 @@ export default async function ShortCodePage({
   const { code } = await params;
   const { src } = await searchParams;
   const link = await storage.getByCode(code);
-  const cookieStore = await cookies();
-  const langCookie = cookieStore.get("site-language")?.value;
-  const lang = langCookie === "pl" ? "pl" : "en";
 
   if (!link || isLinkExpired(link)) {
     notFound();
@@ -91,12 +88,12 @@ export default async function ShortCodePage({
   });
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <>
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-        {/* The metadata above is used by crawlers and social previews; browsers redirect immediately. */}
-        <AutoRedirect targetUrl={link.url} message={link.message} lang={lang} />
+      <main className="redirect-screen mx-auto w-full max-w-[32rem] px-4 pb-10 pt-7 sm:pt-10">
+        {/* The metadata above is used by crawlers and social previews. */}
+        <AutoRedirect targetUrl={link.url} message={link.message} />
       </main>
-    </div>
+    </>
   );
 }

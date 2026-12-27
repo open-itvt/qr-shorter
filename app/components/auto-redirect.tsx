@@ -1,180 +1,145 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-
-const REDIRECT_NOTIFICATIONS_STORAGE_KEY = "redirect-notifications";
-const REDIRECT_NOTIFICATIONS_CHANGE_EVENT = "redirect-notifications-change";
+import { useEffect, useState } from "react";
+import { CheckIcon } from "@/app/components/icons";
+import { useLanguage, usePreferences } from "@/app/components/preferences-provider";
+import { displayUrl, plural } from "@/lib/i18n";
+import { getPreferences, setPreferences } from "@/lib/preferences";
 
 type AutoRedirectProps = {
   targetUrl: string;
   message?: string | null;
   delaySeconds?: number;
-  lang?: "pl" | "en";
 };
 
-export default function AutoRedirect({ targetUrl, message, delaySeconds = 5, lang = "en" }: AutoRedirectProps) {
-  const [countdown, setCountdown] = useState(delaySeconds);
-  const [cancelled, setCancelled] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const announcerRef = useRef<HTMLDivElement | null>(null);
-  const shouldShowPage = notificationsEnabled;
-
-  const copy = {
-    title: lang === "pl" ? "Przekierowanie" : "Redirecting",
-    description: lang === "pl" ? "Za chwilę nastąpi przekierowanie do docelowej strony." : "You are being redirected to the target page.",
-    fallback: lang === "pl" ? "Jeśli przekierowanie nie nastąpi automatycznie, użyj linku poniżej." : "If redirect does not happen automatically, use the link below.",
-    proceed: lang === "pl" ? "Przejdź teraz" : "Proceed now",
-    stay: lang === "pl" ? "Zostań na tej stronie" : "Stay on this page",
-    disableNotifications: lang === "pl" ? "Wyłącz powiadomienia" : "Disable notifications",
-    enableNotifications: lang === "pl" ? "Włącz powiadomienia" : "Enable notifications",
-    notificationsDisabled: lang === "pl" ? "Powiadomienia o przekierowaniu są wyłączone." : "Redirect notifications are off.",
-    cancelled: lang === "pl" ? "Przekierowanie wstrzymane." : "Redirect paused.",
-    announce: (seconds: number) => (lang === "pl" ? `Przekierowanie nastąpi za ${seconds} s.` : `Redirecting in ${seconds} seconds.`),
-    messageLabel: lang === "pl" ? "Komunikat:" : "Message:",
-  };
-
-  useEffect(() => {
-    try {
-      setNotificationsEnabled(localStorage.getItem(REDIRECT_NOTIFICATIONS_STORAGE_KEY) !== "false");
-    } catch {
-      setNotificationsEnabled(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    const syncPreference = () => {
-      try {
-        setNotificationsEnabled(localStorage.getItem(REDIRECT_NOTIFICATIONS_STORAGE_KEY) !== "false");
-      } catch {
-        setNotificationsEnabled(true);
-      }
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === REDIRECT_NOTIFICATIONS_STORAGE_KEY) {
-        syncPreference();
-      }
-    };
-
-    const handleCustomChange = () => syncPreference();
-
-    window.addEventListener("storage", handleStorage);
-    window.addEventListener(REDIRECT_NOTIFICATIONS_CHANGE_EVENT, handleCustomChange);
-
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-      window.removeEventListener(REDIRECT_NOTIFICATIONS_CHANGE_EVENT, handleCustomChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!shouldShowPage) {
-      try {
-        window.location.replace(targetUrl);
-      } catch {}
-      return;
-    }
-
-    if (cancelled) return;
-    if (countdown <= 0) {
-      try {
-        window.location.replace(targetUrl);
-      } catch {}
-      return;
-    }
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [countdown, cancelled, targetUrl, notificationsEnabled, shouldShowPage]);
-
-  useEffect(() => {
-    if (announcerRef.current) {
-      if (!notificationsEnabled) {
-        announcerRef.current.textContent = copy.notificationsDisabled;
-        return;
-      }
-
-      announcerRef.current.textContent = countdown > 0 ? copy.announce(countdown) : copy.description;
-    }
-  }, [countdown, copy.description, copy.notificationsDisabled, notificationsEnabled]);
-
-  const updateNotificationsEnabled = (nextEnabled: boolean) => {
-    setNotificationsEnabled(nextEnabled);
-
-    try {
-      localStorage.setItem(REDIRECT_NOTIFICATIONS_STORAGE_KEY, String(nextEnabled));
-    } catch {}
-
-    window.dispatchEvent(new Event(REDIRECT_NOTIFICATIONS_CHANGE_EVENT));
-  };
-
-  if (!notificationsEnabled) {
-    return null;
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return displayUrl(url);
   }
+}
+
+/** Countdown drawn as a QR finder pattern. */
+function CountdownMarker({ progress, isPaused, children }: { progress: number; isPaused: boolean; children?: React.ReactNode }) {
+  return (
+    <div aria-hidden="true" className="relative size-[112px] text-primary">
+      <svg width="112" height="112" viewBox="0 0 112 112" fill="none" strokeWidth="10">
+        <rect x="6" y="6" width="100" height="100" rx="26" className="stroke-track" />
+        <rect
+          x="6"
+          y="6"
+          width="100"
+          height="100"
+          rx="26"
+          pathLength="100"
+          strokeDasharray={`${progress * 100} 100`}
+          className={progress > 0 ? "stroke-current motion-safe:transition-[stroke-dasharray] motion-safe:duration-300" : "stroke-none"}
+        />
+      </svg>
+      <div
+        className={`absolute inset-[26px] flex items-center justify-center rounded-[14px] text-[34px] font-extrabold tabular-nums ${
+          isPaused ? "bg-track text-foreground" : "bg-primary text-on-primary"
+        }`}
+      >
+        {isPaused ? (
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor">
+            <rect x="4" y="3" width="6" height="20" rx="2" />
+            <rect x="16" y="3" width="6" height="20" rx="2" />
+          </svg>
+        ) : (
+          children
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function AutoRedirect({ targetUrl, message, delaySeconds = 5 }: AutoRedirectProps) {
+  const { lang, t } = useLanguage();
+  const { redirectScreen } = usePreferences();
+  const [secondsLeft, setSecondsLeft] = useState(delaySeconds);
+  const [isPaused, setIsPaused] = useState(false);
+  const isOpening = secondsLeft <= 0;
+
+  // Only the choice saved before this visit skips the screen: the checkbox is about next time.
+  useEffect(() => {
+    if (!getPreferences().redirectScreen) {
+      window.location.replace(targetUrl);
+    }
+  }, [targetUrl]);
+
+  useEffect(() => {
+    if (isOpening) {
+      window.location.replace(targetUrl);
+    }
+  }, [isOpening, targetUrl]);
+
+  useEffect(() => {
+    if (isPaused || isOpening) return;
+    const timer = window.setInterval(() => {
+      // Do not leave while the visitor is in the settings.
+      if (document.querySelector("dialog[open]")) return;
+      setSecondsLeft((seconds) => seconds - 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isPaused, isOpening]);
+
+  const status = isOpening
+    ? t.redirect.opening
+    : isPaused
+      ? t.redirect.paused
+      : plural(lang, secondsLeft, t.redirect.countdown);
 
   return (
-    <div role="region" aria-label={copy.title} className="w-full">
-      <div className="space-y-4 rounded-3xl border border-slate-200 bg-surface p-6 shadow-sm dark:border-slate-700">
-        <h1 className="text-3xl font-extrabold text-primary sm:text-4xl">URL Shorter</h1>
-        <p className="text-base text-muted">{cancelled ? copy.cancelled : notificationsEnabled ? copy.description : copy.notificationsDisabled}</p>
+    <div className="flex flex-col items-center text-center">
+      <CountdownMarker progress={isPaused ? 1 : secondsLeft / delaySeconds} isPaused={isPaused && !isOpening}>
+        {isOpening ? null : secondsLeft}
+      </CountdownMarker>
 
-        {shouldShowPage && message ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
-            <p className="text-sm font-semibold text-muted">{copy.messageLabel}</p>
-            <p className="mt-1 text-base text-foreground">{message}</p>
-          </div>
-        ) : null}
+      <p className="mt-5 text-[0.9375rem] text-muted">{status}</p>
+      <h1 className="mt-1 max-w-full text-[2rem] font-extrabold leading-tight tracking-tight wrap-anywhere">
+        {getHostname(targetUrl)}
+      </h1>
+      <a
+        href={targetUrl}
+        title={targetUrl}
+        rel="noreferrer"
+        className="mt-2 line-clamp-3 max-w-full text-sm text-muted hover:underline wrap-anywhere"
+      >
+        {targetUrl}
+      </a>
+      {/* Announces a change of state, not every second. */}
+      <p role="status" className="sr-only">
+        {isOpening ? t.redirect.opening : isPaused ? t.redirect.paused : ""}
+      </p>
 
-        {notificationsEnabled ? (
-          <p className="break-all text-sm text-muted">
-            {copy.fallback} {" "}
-            <a className="text-primary underline" href={targetUrl}>
-              {targetUrl}
-            </a>
-            .
-          </p>
-        ) : null}
+      {message ? (
+        <section className="card mt-6 w-full px-5 py-4 text-left">
+          <h2 className="text-[0.8125rem] font-semibold text-muted">{t.redirect.message}</h2>
+          <p className="mt-1 whitespace-pre-line text-base wrap-anywhere">{message}</p>
+        </section>
+      ) : null}
 
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                try {
-                  window.location.replace(targetUrl);
-                } catch {}
-              }}
-              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              {copy.proceed}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCancelled(true)}
-              className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              {copy.stay}
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => updateNotificationsEnabled(!notificationsEnabled)}
-              role="switch"
-              aria-checked={notificationsEnabled}
-              aria-label={copy.disableNotifications}
-              className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${notificationsEnabled ? "border-emerald-500 bg-emerald-500" : "border-red-500 bg-red-500"}`}
-            >
-              <span
-                className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${notificationsEnabled ? "translate-x-7" : "translate-x-1"}`}
-              />
-            </button>
-            <span className="text-sm font-semibold text-muted">
-              {notificationsEnabled ? copy.disableNotifications : copy.enableNotifications}
-            </span>
-          </div>
-        </div>
-        <div className="sr-only" role="status" aria-live="polite" ref={announcerRef}></div>
-      </div>
+      <button type="button" onClick={() => setSecondsLeft(0)} className="btn-primary mt-6 w-full">
+        {t.redirect.proceed}
+      </button>
+      <button type="button" onClick={() => setIsPaused((paused) => !paused)} className="btn-secondary mt-3 w-full">
+        {isPaused ? t.redirect.resume : t.redirect.pause}
+      </button>
+
+      <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-2.5 text-left text-sm">
+        <span className="relative flex size-[24px] shrink-0">
+          <input
+            type="checkbox"
+            checked={!redirectScreen}
+            onChange={(event) => setPreferences({ redirectScreen: !event.target.checked })}
+            className="peer size-full cursor-pointer appearance-none rounded-lg border-2 border-muted bg-surface checked:border-primary checked:bg-primary"
+          />
+          <CheckIcon className="pointer-events-none absolute inset-[2px] hidden size-[20px] stroke-3 text-on-primary peer-checked:block" />
+        </span>
+        {t.redirect.skip}
+      </label>
     </div>
   );
 }
