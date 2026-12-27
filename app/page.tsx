@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import HomePageClient from "@/app/components/home-page-client";
-import { siteDescription, siteKeywords, siteName } from "@/lib/seo";
+import { siteKeywords } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "QR Shorter | URL Shortener, QR Codes & Link Stats Hub",
