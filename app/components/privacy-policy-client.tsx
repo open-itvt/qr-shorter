@@ -26,15 +26,23 @@ type PolicyCopy = {
 const copy: Record<Lang, PolicyCopy> = {
   en: {
     heading: "Privacy Policy",
-    effectiveDate: "Effective date: May 4, 2026",
+    effectiveDate: "Effective date: December 27, 2026",
     intro:
       "This Privacy Policy explains how QR Shorter collects, uses, stores, and protects information when you use our URL shortener service. Our main operating region is Poland, but the service is available to users in the United States and the European Union.",
     sections: [
       {
         title: "Information we collect",
         paragraphs: [
-          "We may collect the full link you submit, the shortened URL we generate, your user agent, IP-related data, and your history of shortened links.",
+          "We may collect the full link you submit, the shortened URL we generate, your device type, IP-related data, and your history of shortened links.",
           "We also store some preferences and history in your browser's local storage so the site can remember your recent activity and settings on this device.",
+        ],
+      },
+      {
+        title: "Devices in link statistics",
+        paragraphs: [
+          "When you open a short link, we read the user agent sent by your browser to recognize the operating system: macOS, Windows, Linux, Android, iOS, or other. We do not save the full user agent with the visit. We only add one to that system's counter for the link.",
+          "People who know the private statistics address of a link see these counts as percentages for desktop and mobile. The counts do not say which visit came from which device.",
+          "When you shorten a link, we may also use a short hash of your user agent together with your IP address for about 30 seconds to limit abuse.",
         ],
       },
       {
@@ -94,15 +102,23 @@ const copy: Record<Lang, PolicyCopy> = {
   },
   pl: {
     heading: "Polityka prywatności",
-    effectiveDate: "Data obowiązywania: 4 maja 2026",
+    effectiveDate: "Data obowiązywania: 27 grudnia 2026",
     intro:
       "Niniejsza Polityka prywatności wyjaśnia, w jaki sposób QR Shorter zbiera, wykorzystuje, przechowuje i chroni informacje podczas korzystania z usługi skracania linków. Główny region działania to Polska, ale usługa jest dostępna także dla użytkowników ze Stanów Zjednoczonych i Unii Europejskiej.",
     sections: [
       {
         title: "Jakie dane zbieramy",
         paragraphs: [
-          "Możemy zbierać pełny link, który przesyłasz, utworzony przez nas skrócony adres URL, Twój user agent, dane związane z adresem IP oraz historię skróconych linków.",
+          "Możemy zbierać pełny link, który przesyłasz, utworzony przez nas skrócony adres URL, typ Twojego urządzenia, dane związane z adresem IP oraz historię skróconych linków.",
           "Część ustawień i historii zapisujemy też w local storage przeglądarki, aby serwis mógł zapamiętać ostatnią aktywność i preferencje na tym urządzeniu.",
+        ],
+      },
+      {
+        title: "Urządzenia w statystykach linków",
+        paragraphs: [
+          "Gdy otwierasz krótki link, odczytujemy user agent wysyłany przez Twoją przeglądarkę, aby rozpoznać system operacyjny: macOS, Windows, Linux, Android, iOS lub inny. Nie zapisujemy przy wejściu pełnego user agenta. Zwiększamy tylko o jeden licznik tego systemu dla danego linku.",
+          "Osoby, które znają prywatny adres statystyk linku, widzą te liczby jako udziały procentowe dla urządzeń desktop i mobile. Liczniki nie wskazują, które wejście pochodziło z którego urządzenia.",
+          "Gdy skracasz link, możemy też przez około 30 sekund używać krótkiego skrótu (hash) Twojego user agenta razem z adresem IP, aby ograniczać nadużycia.",
         ],
       },
       {
