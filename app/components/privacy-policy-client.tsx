@@ -41,7 +41,7 @@ const copy: Record<Lang, PolicyCopy> = {
         title: "Devices and browsers in link statistics",
         paragraphs: [
           "When you open a short link, we read the user agent sent by your browser to recognize the operating system: macOS, Windows, Linux, Android, iOS, or other, and the name of a popular browser, without its version. We do not save the full user agent with the visit. We only add one to two separate counters for the link: one for the system and one for the browser. We do not save which browser was used on which system.",
-          "People who know the private statistics address of a link see these counts as percentages. Rare browsers are shown together as other, and browsers appear only after at least 5 visits. The counts do not say which visit came from which device or browser.",
+          "People who know the private statistics address of a link see these counts as percentages. Rare browsers are shown together as other, and browsers appear only after at least 3 visits. The counts do not say which visit came from which device or browser.",
           "When you shorten a link, we may also use a short hash of your user agent together with your IP address for about 30 seconds to limit abuse.",
         ],
       },
@@ -117,7 +117,7 @@ const copy: Record<Lang, PolicyCopy> = {
         title: "Urządzenia i przeglądarki w statystykach linków",
         paragraphs: [
           "Gdy otwierasz krótki link, odczytujemy user agent wysyłany przez Twoją przeglądarkę, aby rozpoznać system operacyjny: macOS, Windows, Linux, Android, iOS lub inny, oraz nazwę popularnej przeglądarki, bez jej wersji. Nie zapisujemy przy wejściu pełnego user agenta. Zwiększamy tylko o jeden dwa osobne liczniki danego linku: systemu i przeglądarki. Nie zapisujemy, której przeglądarki użyto na którym systemie.",
-          "Osoby, które znają prywatny adres statystyk linku, widzą te liczby jako udziały procentowe. Rzadkie przeglądarki pokazujemy razem jako inne, a przeglądarki pojawiają się dopiero po co najmniej 5 wejściach. Liczniki nie wskazują, które wejście pochodziło z którego urządzenia ani przeglądarki.",
+          "Osoby, które znają prywatny adres statystyk linku, widzą te liczby jako udziały procentowe. Rzadkie przeglądarki pokazujemy razem jako inne, a przeglądarki pojawiają się dopiero po co najmniej 3 wejściach. Liczniki nie wskazują, które wejście pochodziło z którego urządzenia ani przeglądarki.",
           "Gdy skracasz link, możemy też przez około 30 sekund używać krótkiego skrótu (hash) Twojego user agenta razem z adresem IP, aby ograniczać nadużycia.",
         ],
       },

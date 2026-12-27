@@ -8,7 +8,7 @@ export type BrowserCounts = Record<Browser, number>;
 export type BrowserShare = { browser: Browser; percentage: number };
 
 /** With fewer visits, a share could point to a single person. */
-export const MIN_BROWSER_VISITS = 5;
+export const MIN_BROWSER_VISITS = 3;
 
 /**
  * Reduces a user agent to the name of a popular browser, without its version.
