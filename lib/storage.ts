@@ -59,6 +59,8 @@ interface StorageEngine {
   recordRedirect(code: string, event: Visit): Promise<void>;
   getStats(code: string): Promise<LinkStats | null>;
   getStatsByPublicId(publicId: string): Promise<LinkStats | null>;
+  /** Opens the connection to a remote database ahead of the first real request. */
+  warmUp?(): Promise<void>;
   cleanupExpiredLinks?(): Promise<number>;
   removeStoredUserAgents?(): Promise<void>;
 }
@@ -512,6 +514,10 @@ class RedisStorage implements StorageEngine {
 
   constructor() {
     this.redis = Redis.fromEnv();
+  }
+
+  async warmUp(): Promise<void> {
+    await this.redis.ping();
   }
 
   protected linkKey(code: string): string {

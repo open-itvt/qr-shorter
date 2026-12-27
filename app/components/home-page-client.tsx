@@ -12,6 +12,9 @@ import { addToHistory } from "@/lib/history";
 type ExpiryMode = "none" | "date" | "days";
 type FormError = { field: "url" | "code" | "expiry"; message: string };
 
+/** The host may stop an idle server after a few minutes. */
+const WARM_UP_INTERVAL_MS = 4 * 60 * 1000;
+
 function isWebUrl(value: string): boolean {
   try {
     return ["http:", "https:"].includes(new URL(value).protocol);
@@ -52,6 +55,7 @@ export default function HomePageClient() {
   const id = useId();
   const urlRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const lastWarmUp = useRef(-Infinity);
   const [url, setUrl] = useState("");
   const [code, setCode] = useState("");
   const [expiryMode, setExpiryMode] = useState<ExpiryMode>("none");
@@ -70,6 +74,14 @@ export default function HomePageClient() {
     return () => window.clearInterval(timer);
   }, [isRateLimited]);
 
+  const warmUpServer = () => {
+    const now = performance.now();
+    if (now - lastWarmUp.current < WARM_UP_INTERVAL_MS) return;
+    lastWarmUp.current = now;
+    // Only saves time: the form works the same if this fails.
+    fetch("/api/shorten").catch(() => {});
+  };
+
   const showError = (field: FormError["field"], message: string) => {
     setError({ field, message });
     if (field === "url") {
@@ -81,6 +93,7 @@ export default function HomePageClient() {
   };
 
   const pasteOrClear = async () => {
+    warmUpServer();
     setError(null);
     if (url) {
       setUrl("");
@@ -179,7 +192,7 @@ export default function HomePageClient() {
             </p>
           </div>
 
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={submit} onFocus={warmUpServer} noValidate>
             <div className="card px-3 pb-1.5 pt-3 md:rounded-4xl md:p-4">
               <div className="flex flex-col gap-3 md:flex-row">
                 <div

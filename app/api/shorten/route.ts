@@ -23,6 +23,16 @@ function isFromThisSite(headerStore: Headers): boolean {
   return origin !== null && URL.canParse(origin) && new URL(origin).host === host;
 }
 
+/** Called when a visitor starts using the form, so the server is already running when they submit it. */
+export async function GET(request: Request) {
+  if (!isFromThisSite(request.headers)) {
+    return new Response(null, { status: 403 });
+  }
+
+  await storage.warmUp?.().catch((error) => console.error("Warm-up failed:", error));
+  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   try {
     const headerStore = await headers();
