@@ -15,7 +15,16 @@ export async function GET(
 
   const baseUrl = await getBaseUrl();
   return NextResponse.json({
-    ...stats,
+    code: stats.code,
+    publicId: stats.publicId,
+    url: stats.url,
+    createdAt: stats.createdAt,
+    lastAccessedAt: stats.lastAccessedAt,
+    totalClicks: stats.totalClicks,
+    qrScans: stats.qrScans,
+    expiresAt: stats.expiresAt,
+    message: stats.message,
+    recentEvents: stats.recentEvents,
     shortUrl: `${baseUrl}/${stats.code}`,
     statsUrl: `${baseUrl}/stats/${stats.publicId}`,
     qrUrl: `${baseUrl}/api/qr/${stats.code}`,

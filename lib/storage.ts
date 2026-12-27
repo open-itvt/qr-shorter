@@ -22,12 +22,11 @@ type LinkRecord = {
 type LinkEvent = {
   type: "redirect" | "qr_scan";
   createdAt: string;
-  ip?: string | null;
   referer?: string | null;
 };
 
 /** A visit to record. The device only raises a counter: it is not stored with the event. */
-type Visit = Omit<LinkEvent, "createdAt"> & { device: Device | null };
+type Visit = Omit<LinkEvent, "createdAt"> & { ip: string | null; device: Device | null };
 
 type LinkStats = LinkRecord & {
   recentEvents: LinkEvent[];
@@ -40,17 +39,6 @@ type CreateShortLinkOptions = {
   message?: string | null;
 };
 
-type HistoryRecord = {
-  publicId: string;
-  code: string;
-  url: string;
-  createdAt: string;
-  lastAccessedAt: string | null;
-  totalClicks: number;
-  qrScans: number;
-  expiresAt: string | null;
-};
-
 interface StorageEngine {
   createShortLink(url: string, options?: CreateShortLinkOptions): Promise<LinkRecord>;
   getByCode(code: string): Promise<LinkRecord | null>;
@@ -58,7 +46,6 @@ interface StorageEngine {
   recordRedirect(code: string, event: Visit): Promise<void>;
   getStats(code: string): Promise<LinkStats | null>;
   getStatsByPublicId(publicId: string): Promise<LinkStats | null>;
-  listHistory(limit: number): Promise<HistoryRecord[]>;
   cleanupExpiredLinks?(): Promise<number>;
 }
 
@@ -418,12 +405,11 @@ this.db
 
     const recentEvents = this.db
       .prepare(
-        "SELECT type, created_at, ip, referer FROM events WHERE code = ? ORDER BY created_at DESC LIMIT 20",
+        "SELECT type, created_at, referer FROM events WHERE code = ? ORDER BY created_at DESC LIMIT 20",
       )
       .all(code) as {
       type: "redirect" | "qr_scan";
       created_at: string;
-      ip: string | null;
       referer: string | null;
     }[];
     const deviceRows = this.db
@@ -436,7 +422,6 @@ this.db
       recentEvents: recentEvents.map((evt) => ({
         type: evt.type,
         createdAt: evt.created_at,
-        ip: evt.ip,
         referer: evt.referer,
       })),
     };
@@ -456,48 +441,6 @@ this.db
       publicId,
       createdAt: link.createdAt,
     };
-  }
-
-  async listHistory(limit: number): Promise<HistoryRecord[]> {
-    const rows = this.db
-      .prepare(
-        `
-          SELECT
-            h.public_id,
-            h.code,
-            l.url,
-            h.created_at,
-            l.last_accessed_at,
-            l.total_clicks,
-            l.qr_scans,
-            l.expires_at
-          FROM link_public_ids h
-          INNER JOIN links l ON l.code = h.code
-          ORDER BY h.created_at DESC
-          LIMIT ?
-        `,
-      )
-      .all(Math.max(1, Math.min(limit, 200))) as {
-      public_id: string;
-      code: string;
-      url: string;
-      created_at: string;
-      last_accessed_at: string | null;
-      total_clicks: number;
-      qr_scans: number;
-      expires_at: string | null;
-    }[];
-
-    return rows.map((row) => ({
-      publicId: row.public_id,
-      code: row.code,
-      url: row.url,
-      createdAt: row.created_at,
-      lastAccessedAt: row.last_accessed_at,
-      totalClicks: Number(row.total_clicks ?? 0),
-      qrScans: Number(row.qr_scans ?? 0),
-      expiresAt: row.expires_at,
-    }));
   }
 
   async cleanupExpiredLinks(): Promise<number> {
@@ -682,7 +625,7 @@ class RedisStorage implements StorageEngine {
       createdAt: now,
       ip: event.ip ?? null,
       referer: event.referer ?? null,
-    } satisfies LinkEvent);
+    });
     const eventsKey = this.eventsKey(code);
     await this.redis.lpush(eventsKey, payload);
     await this.redis.ltrim(eventsKey, 0, 19);
@@ -706,9 +649,9 @@ class RedisStorage implements StorageEngine {
       recentEvents: rawEvents
         .map((item) => {
           try {
-            // Older events also hold a full user agent, which must not leave the storage.
-            const { type, createdAt, ip, referer } = JSON.parse(item) as LinkEvent;
-            return { type, createdAt, ip, referer };
+            // Events also hold an IP address, which must not leave the storage.
+            const { type, createdAt, referer } = JSON.parse(item) as LinkEvent;
+            return { type, createdAt, referer };
           } catch {
             return null;
           }
@@ -731,25 +674,6 @@ class RedisStorage implements StorageEngine {
       publicId,
       createdAt: link.createdAt,
     };
-  }
-
-  async listHistory(limit: number): Promise<HistoryRecord[]> {
-    const boundedLimit = Math.max(1, Math.min(limit, 200));
-    const publicIds = await this.redis.lrange<string>(this.historyKey(), 0, boundedLimit - 1);
-    const records = await Promise.all(publicIds.map((publicId) => this.getByPublicId(publicId)));
-
-    return records
-      .filter((record): record is LinkRecord => record !== null)
-      .map((record) => ({
-        publicId: record.publicId,
-        code: record.code,
-        url: record.url,
-        createdAt: record.createdAt,
-        lastAccessedAt: record.lastAccessedAt,
-        totalClicks: record.totalClicks,
-        qrScans: record.qrScans,
-        expiresAt: record.expiresAt,
-      }));
   }
 }
 
@@ -801,4 +725,4 @@ const storage: StorageEngine =
     : new SqliteStorage();
 
 export { storage, cleanupExpiredLinksLazy };
-export type { HistoryRecord, LinkRecord, LinkStats };
+export type { LinkRecord, LinkStats };
