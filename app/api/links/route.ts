@@ -11,7 +11,7 @@ const HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-  "Access-Control-Expose-Headers": "Retry-After",
+  "Access-Control-Expose-Headers": "Retry-After, Server-Timing",
   "Access-Control-Max-Age": "86400",
   "Cache-Control": "no-store",
 };
@@ -76,14 +76,25 @@ async function readBody(request: Request): Promise<LinkInput> {
 }
 
 async function createLink(request: Request, readInput: () => Promise<LinkInput>, status: number) {
+  const timings: string[] = [];
+  const measure = async <T>(name: string, work: Promise<T>): Promise<T> => {
+    const start = performance.now();
+    try {
+      return await work;
+    } finally {
+      timings.push(`${name};dur=${Math.round(performance.now() - start)}`);
+    }
+  };
+  const getHeaders = () => ({ ...HEADERS, "Server-Timing": timings.join(", ") });
+
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const rateLimit = await checkRateLimit(`api:${ip}`);
+    const rateLimit = await measure("limit", checkRateLimit(`api:${ip}`));
     if (!rateLimit.allowed) {
       const retryAfter = rateLimit.waitSeconds ?? 30;
       return NextResponse.json(
         { error: `Too many links. Try again in ${retryAfter} seconds.`, retryAfter },
-        { status: 429, headers: { ...HEADERS, "Retry-After": String(retryAfter) } },
+        { status: 429, headers: { ...getHeaders(), "Retry-After": String(retryAfter) } },
       );
     }
 
@@ -92,11 +103,14 @@ async function createLink(request: Request, readInput: () => Promise<LinkInput>,
       throw new InputError("Custom codes are not supported by the API.");
     }
 
-    const link = await storage.createShortLink(parseUrl(input.url), {
-      apiCodeLength: parseLength(input.length),
-      expiresAt: parseExpiresAt(input.expiresAt),
-      message: parseMessage(input.message),
-    });
+    const link = await measure(
+      "create",
+      storage.createShortLink(parseUrl(input.url), {
+        apiCodeLength: parseLength(input.length),
+        expiresAt: parseExpiresAt(input.expiresAt),
+        message: parseMessage(input.message),
+      }),
+    );
     const baseUrl = await getBaseUrl();
 
     cleanupExpiredLinksLazy().catch((error) => console.error("Cleanup failed:", error));
@@ -111,14 +125,14 @@ async function createLink(request: Request, readInput: () => Promise<LinkInput>,
         createdAt: link.createdAt,
         expiresAt: link.expiresAt,
       },
-      { status, headers: HEADERS },
+      { status, headers: getHeaders() },
     );
   } catch (error) {
     if (error instanceof InputError) {
-      return NextResponse.json({ error: error.message }, { status: 400, headers: HEADERS });
+      return NextResponse.json({ error: error.message }, { status: 400, headers: getHeaders() });
     }
     console.error("API link creation failed:", error);
-    return NextResponse.json({ error: "The link could not be created." }, { status: 500, headers: HEADERS });
+    return NextResponse.json({ error: "The link could not be created." }, { status: 500, headers: getHeaders() });
   }
 }
 

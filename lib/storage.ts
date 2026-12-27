@@ -559,28 +559,38 @@ class RedisStorage implements StorageEngine {
       expiresAt !== null ||
       (message != null && message.length > 0);
 
-    let code = wantsDedicatedLink ? null : await this.redis.get<string>(this.urlKey(url));
-    if (code) {
-      const existingLink = await this.getByCode(code);
-      if (!existingLink || isLinkExpired(existingLink)) {
-        code = null;
+    // Every call is a separate trip to the database, so writes are sent together.
+    const saveAddress = (transaction: ReturnType<Redis["multi"]>, code: string) =>
+      transaction
+        .set(this.publicIdKey(publicId), code)
+        .set(this.publicMetaKey(publicId), now)
+        .lpush(this.historyKey(), publicId)
+        .ltrim(this.historyKey(), 0, 499);
+
+    if (!wantsDedicatedLink) {
+      const existingCode = await this.redis.get<string>(this.urlKey(url));
+      const existingLink = existingCode ? await this.getByCode(existingCode) : null;
+      if (existingLink && !isLinkExpired(existingLink)) {
+        await saveAddress(this.redis.multi(), existingLink.code).exec();
+        return { ...existingLink, publicId, createdAt: now };
       }
     }
 
-    if (!code) {
-      for (const candidate of getCandidateCodes(customCode, options.apiCodeLength)) {
-        const key = this.linkKey(candidate);
-        // Claims the code in one step, so two requests cannot get the same one.
-        const isClaimed = await this.redis.hsetnx(key, "code", candidate);
-        if (!isClaimed) {
-          if (customCode) {
-            throw new Error("This custom code is already in use.");
-          }
-          continue;
+    for (const code of getCandidateCodes(customCode, options.apiCodeLength)) {
+      const key = this.linkKey(code);
+      // Claims the code in one step, so two requests cannot get the same one.
+      const isClaimed = await this.redis.hsetnx(key, "code", code);
+      if (!isClaimed) {
+        if (customCode) {
+          throw new Error("This custom code is already in use.");
         }
+        continue;
+      }
 
-        await this.redis.hset(key, {
-          publicId: randomUUID(),
+      const canonicalPublicId = randomUUID();
+      const transaction = saveAddress(this.redis.multi(), code)
+        .hset(key, {
+          publicId: canonicalPublicId,
           url,
           createdAt: now,
           lastAccessedAt: "",
@@ -588,35 +598,27 @@ class RedisStorage implements StorageEngine {
           qrScans: "0",
           expiresAt: expiresAt ?? "",
           message: message ?? "",
-        });
-        if (!wantsDedicatedLink) {
-          await this.redis.set(this.urlKey(url), candidate);
-        }
-        code = candidate;
-        break;
+        })
+        .set(this.publicIdKey(canonicalPublicId), code);
+      if (!wantsDedicatedLink) {
+        transaction.set(this.urlKey(url), code);
       }
+      await transaction.exec();
+
+      return {
+        code,
+        publicId,
+        url,
+        createdAt: now,
+        lastAccessedAt: null,
+        totalClicks: 0,
+        qrScans: 0,
+        expiresAt,
+        message: message || null,
+      };
     }
 
-    if (!code) {
-      throw new Error("Unable to generate unique short code.");
-    }
-
-    await this.redis.set(this.publicIdKey(publicId), code);
-    await this.redis.set(this.publicMetaKey(publicId), now);
-    await this.redis.lpush(this.historyKey(), publicId);
-    await this.redis.ltrim(this.historyKey(), 0, 499);
-
-    const link = await this.getByCode(code);
-    if (!link) {
-      throw new Error("Unable to load created link.");
-    }
-
-    return {
-      ...link,
-      publicId,
-      createdAt: now,
-      expiresAt: link.expiresAt,
-    };
+    throw new Error("Unable to generate unique short code.");
   }
 
   async getByCode(code: string): Promise<LinkRecord | null> {
@@ -625,11 +627,10 @@ class RedisStorage implements StorageEngine {
       return null;
     }
 
-    const publicId = row.publicId && row.publicId.length > 0 ? row.publicId : randomUUID();
-    if (!row.publicId || row.publicId.length === 0) {
-      await this.redis.hset(this.linkKey(code), { publicId });
+    const publicId = row.publicId || randomUUID();
+    if (!row.publicId) {
+      await this.redis.multi().hset(this.linkKey(code), { publicId }).set(this.publicIdKey(publicId), code).exec();
     }
-    await this.redis.set(this.publicIdKey(publicId), code);
 
     return {
       code,
@@ -665,27 +666,24 @@ class RedisStorage implements StorageEngine {
   async recordRedirect(code: string, event: Visit): Promise<void> {
     const now = new Date().toISOString();
     const linkKey = this.linkKey(code);
-    await this.redis.hincrby(linkKey, "totalClicks", 1);
-    if (event.type === "qr_scan") {
-      await this.redis.hincrby(linkKey, "qrScans", 1);
-    }
-    if (event.device) {
-      await this.redis.hincrby(linkKey, this.deviceField(event.device), 1);
-    }
-    if (event.browser) {
-      await this.redis.hincrby(linkKey, this.browserField(event.browser), 1);
-    }
-    await this.redis.hset(linkKey, { lastAccessedAt: now });
-
+    const eventsKey = this.eventsKey(code);
     const payload = JSON.stringify({
       type: event.type,
       createdAt: now,
       ip: event.ip ?? null,
       referer: event.referer ?? null,
     });
-    const eventsKey = this.eventsKey(code);
-    await this.redis.lpush(eventsKey, payload);
-    await this.redis.ltrim(eventsKey, 0, 19);
+
+    const transaction = this.redis
+      .multi()
+      .hincrby(linkKey, "totalClicks", 1)
+      .hset(linkKey, { lastAccessedAt: now })
+      .lpush(eventsKey, payload)
+      .ltrim(eventsKey, 0, 19);
+    if (event.type === "qr_scan") transaction.hincrby(linkKey, "qrScans", 1);
+    if (event.device) transaction.hincrby(linkKey, this.deviceField(event.device), 1);
+    if (event.browser) transaction.hincrby(linkKey, this.browserField(event.browser), 1);
+    await transaction.exec();
   }
 
   async getStats(code: string): Promise<LinkStats | null> {

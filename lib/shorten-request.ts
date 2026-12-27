@@ -34,15 +34,15 @@ export async function checkRateLimit(clientId: string): Promise<{ allowed: boole
   const windowSeconds = 30;
 
   try {
-    const current = await redis.incr(key);
-
-    if (current === 1) {
-      await redis.expire(key, windowSeconds);
-    }
+    const [current, , ttl] = await redis
+      .pipeline()
+      .incr(key)
+      .expire(key, windowSeconds, "NX")
+      .ttl(key)
+      .exec<[number, number, number]>();
 
     if (current > maxRequests) {
-      const ttl = await redis.ttl(key);
-      return { allowed: false, waitSeconds: ttl || windowSeconds };
+      return { allowed: false, waitSeconds: ttl > 0 ? ttl : windowSeconds };
     }
 
     return { allowed: true };

@@ -1,11 +1,10 @@
 /** Runs once when a server instance starts. */
-export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-
-  try {
-    const { storage } = await import("@/lib/storage");
-    await storage.removeStoredUserAgents?.();
-  } catch (error) {
-    console.error("Removing stored user agents failed:", error);
+export function register() {
+  // The import stays inside this check, so the edge build leaves the storage out.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Not awaited: the first request must not wait for the clean-up.
+    import("@/lib/storage")
+      .then(({ storage }) => storage.removeStoredUserAgents?.())
+      .catch((error) => console.error("Removing stored user agents failed:", error));
   }
 }
