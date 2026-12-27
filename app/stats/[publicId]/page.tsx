@@ -1,36 +1,30 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { getBaseUrl } from "@/lib/base-url";
-import { storage } from "@/lib/storage";
+import CopyButton from "@/app/components/copy-button";
+import LocalDate from "@/app/components/local-date";
+import QrCode from "@/app/components/qr-code";
 import SiteHeader from "@/app/components/site-header";
-import LocalizedCopyableLinkRow from "@/app/components/localized-copyable-link-row";
-import pl from "@/locales/pl-legacy.json";
+import { PrivateAddress, RefreshButton } from "@/app/components/stats-actions";
+import { getBaseUrl } from "@/lib/base-url";
+import { displayUrl, getDictionary, plural } from "@/lib/i18n";
 import { siteName } from "@/lib/seo";
+import { getServerLang } from "@/lib/server-lang";
+import { isLinkExpired, storage } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
+type StatsPageProps = {
   params: Promise<{ publicId: string }>;
-}): Promise<Metadata> {
+};
+
+export async function generateMetadata({ params }: StatsPageProps): Promise<Metadata> {
   const { publicId } = await params;
   const stats = await storage.getStatsByPublicId(publicId);
-  const cookieStore = await cookies();
-  const langCookie = cookieStore.get("site-language")?.value;
-  const lang = langCookie === "pl" ? "pl" : "en";
+  const t = getDictionary(await getServerLang());
 
   return {
-    title: stats
-      ? lang === "pl"
-        ? `Statystyki ${stats.code} | ${siteName}`
-        : `Statistics ${stats.code} | ${siteName}`
-      : lang === "pl"
-        ? `Statystyki | ${siteName}`
-        : `Statistics | ${siteName}`,
-    description: lang === "pl" ? pl.stats.subtitle : "Details and statistics for this short link.",
+    title: { absolute: [t.stats.title, stats?.code].filter(Boolean).join(" ") + ` | ${siteName}` },
+    description: t.stats.description,
     robots: {
       index: false,
       follow: false,
@@ -41,143 +35,101 @@ export async function generateMetadata({
   };
 }
 
-export default async function StatsDetailsPage({
-  params,
-}: {
-  params: Promise<{ publicId: string }>;
-}) {
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap justify-between gap-x-4 border-t border-line py-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+function BigNumber({ value, label }: { value: number; label: string }) {
+  return (
+    <p className="flex min-w-0 flex-col text-sm text-muted">
+      <span className="text-[2.75rem] font-extrabold leading-[1.1] tracking-tight text-foreground tabular-nums">{value}</span>
+      {label}
+    </p>
+  );
+}
+
+export default async function StatsDetailsPage({ params }: StatsPageProps) {
   const { publicId } = await params;
   const stats = await storage.getStatsByPublicId(publicId);
-  const cookieStore = await cookies();
-  const langCookie = cookieStore.get("site-language")?.value;
-  const lang = langCookie === "pl" ? "pl" : "en";
 
   if (!stats) {
     notFound();
   }
 
+  const lang = await getServerLang();
+  const t = getDictionary(lang);
   const baseUrl = await getBaseUrl();
   const shortUrl = `${baseUrl}/${stats.code}`;
-  const statsUrl = `${baseUrl}/stats/${stats.publicId}`;
-  const qrDownloadUrl = `/api/qr/${stats.code}?format=jpg&download=1`;
-  const copyText = lang === "pl" ? "Kopiuj" : "Copy";
-  const copiedText = lang === "pl" ? "Skopiowano" : "Copied";
-  const copySuccessShort = lang === "pl" ? "Link skrócony został skopiowany do schowka." : "Short link copied to clipboard.";
-  const copySuccessOriginal = lang === "pl" ? "Oryginalny adres skopiowany do schowka." : "Original URL copied to clipboard.";
-  const copySuccessStats = lang === "pl" ? "Adres statystyk skopiowany do schowka." : "Stats URL copied to clipboard.";
-  const copyError = lang === "pl" ? "Nie udało się skopiować linku." : "Could not copy the link.";
-  const statsItems = [
-    { label: lang === "pl" ? pl.stats.redirects : "Redirects", value: stats.totalClicks },
-    { label: lang === "pl" ? pl.stats.qrScans : "QR scans", value: stats.qrScans },
-    { label: lang === "pl" ? pl.stats.created : "Created", value: new Date(stats.createdAt).toLocaleString() },
-    {
-      label: lang === "pl" ? pl.stats.lastAccessed : "Last accessed",
-      value: stats.lastAccessedAt ? new Date(stats.lastAccessedAt).toLocaleString() : lang === "pl" ? pl.stats.never : "Never",
-    },
-    { label: lang === "pl" ? "Kod" : "Code", value: stats.code },
-  ];
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <>
       <SiteHeader />
-
-      <section className="space-y-4 text-center">
-        <h1 className="text-4xl font-extrabold leading-tight sm:text-6xl">
-          <span className="text-primary">{lang === "pl" ? pl.stats.linkDetailsPrefix : "Link"}</span>{" "}
-          {lang === "pl" ? pl.stats.linkDetailsSuffix : "details"}
-        </h1>
-        <p className="mx-auto max-w-3xl text-base leading-7 text-muted sm:text-lg sm:leading-9">
-          {lang === "pl" ? pl.stats.subtitle : "Details and statistics for this short link."}
-        </p>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-3xl border border-slate-200 bg-surface p-4 text-left shadow-sm sm:p-6 dark:border-slate-700">
-          <h2 className="mb-4 text-xl font-bold">{lang === "pl" ? "Szczegóły przekierowania" : "Redirect details"}</h2>
-          <div className="space-y-3 text-sm">
-            <LocalizedCopyableLinkRow
-              enLabel="Short link:"
-              plLabel={pl.copy.shortLink}
-              enCopyLabel="short link"
-              plCopyLabel={pl.copy.shortLink}
-              enCopyText={copyText}
-              plCopyText={copyText}
-              enCopiedText={copiedText}
-              plCopiedText={copiedText}
-              enCopySuccessMessage={copySuccessShort}
-              plCopySuccessMessage={copySuccessShort}
-              enCopyErrorMessage={copyError}
-              plCopyErrorMessage={copyError}
-              value={shortUrl}
-              href={shortUrl}
-            />
-            <LocalizedCopyableLinkRow
-              enLabel="Original URL:"
-              plLabel={pl.copy.originalUrl}
-              plCopyLabel={pl.copy.originalUrl}
-              enCopyText={copyText}
-              plCopyText={copyText}
-              enCopiedText={copiedText}
-              plCopiedText={copiedText}
-              enCopySuccessMessage={copySuccessOriginal}
-              plCopySuccessMessage={copySuccessOriginal}
-              enCopyErrorMessage={copyError}
-              plCopyErrorMessage={copyError}
-              value={stats.url}
-            />
-            <LocalizedCopyableLinkRow
-              enLabel="Stats URL:"
-              plLabel={pl.copy.statsUrl}
-              plCopyLabel={pl.copy.statsUrl}
-              enCopyText={copyText}
-              plCopyText={copyText}
-              enCopiedText={copiedText}
-              plCopiedText={copiedText}
-              enCopySuccessMessage={copySuccessStats}
-              plCopySuccessMessage={copySuccessStats}
-              enCopyErrorMessage={copyError}
-              plCopyErrorMessage={copyError}
-              value={statsUrl}
-              href={statsUrl}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-slate-200 bg-surface p-4 text-center shadow-sm sm:p-6 dark:border-slate-700">
-          <h2 className="mb-4 text-xl font-bold">
-            {lang === "pl" ? pl.stats.qrCode : "QR code"}
-          </h2>
-          <Image
-            src={`/api/qr/${stats.code}`}
-            alt={lang === "pl" ? `Kod QR dla ${shortUrl}` : `QR code for ${shortUrl}`}
-            width={224}
-            height={224}
-            unoptimized
-            className="mx-auto h-auto w-full max-w-56 rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700"
-          />
-          <a
-            href={qrDownloadUrl}
-            download={`qr-${stats.code}.jpg`}
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background hover:opacity-90"
-          >
-            {lang === "pl" ? pl.stats.downloadQr : "Download QR (JPG)"}
-          </a>
-        </div>
-      </section>
-
-      <section className="rounded-3xl border border-slate-200 bg-surface p-4 text-left shadow-sm sm:p-6 dark:border-slate-700">
-        <h2 className="mb-4 text-xl font-bold">
-          {lang === "pl" ? pl.stats.statistics : "Statistics"}
-        </h2>
-        <dl className="grid gap-4 sm:grid-cols-2">
-          {statsItems.map((item) => (
-            <div key={item.label} className="rounded-2xl border border-slate-200 bg-background/60 p-4 dark:border-slate-700">
-              <dt className="text-sm font-semibold text-muted">{item.label}</dt>
-              <dd className="mt-1 text-base font-semibold text-foreground">{item.value}</dd>
+      <main className="mx-auto grid w-full max-w-[51rem] gap-3 px-4 pb-12 pt-3 sm:gap-4 sm:px-6 sm:pt-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start">
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+          <section className="card flex flex-col gap-3.5 p-5">
+            <div>
+              <h1 className="text-[1.625rem] font-extrabold leading-tight tracking-tight text-primary wrap-anywhere md:text-[2rem]">
+                {displayUrl(shortUrl)}
+              </h1>
+              <p className="mt-1 text-sm text-muted wrap-anywhere">
+                {t.stats.leadsTo}{" "}
+                <a href={stats.url} rel="noreferrer" className="hover:underline">
+                  {displayUrl(stats.url)}
+                </a>
+              </p>
             </div>
-          ))}
-        </dl>
-      </section>
-    </main>
+            <CopyButton value={shortUrl} className="btn-primary md:min-h-12 md:self-start md:text-[0.9375rem]" />
+          </section>
+
+          <section className="card px-5 pb-3 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h2 className="text-lg font-extrabold">{t.stats.title}</h2>
+              <RefreshButton />
+            </div>
+            <div className="grid grid-cols-2 gap-4 pb-5 pt-2.5">
+              <BigNumber value={stats.totalClicks} label={plural(lang, stats.totalClicks, t.stats.total)} />
+              <BigNumber value={stats.qrScans} label={t.stats.fromQr} />
+            </div>
+            <dl className="text-[0.9375rem]">
+              <Row label={t.stats.created}>
+                <LocalDate value={stats.createdAt} />
+              </Row>
+              <Row label={t.stats.lastAccessed}>
+                {stats.lastAccessedAt ? <LocalDate value={stats.lastAccessedAt} /> : t.stats.never}
+              </Row>
+              <Row label={isLinkExpired(stats) ? t.stats.expired : t.stats.expires}>
+                {stats.expiresAt ? <LocalDate value={stats.expiresAt} /> : t.stats.noExpiry}
+              </Row>
+            </dl>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+          {isLinkExpired(stats) ? null : (
+            <section className="card flex flex-col items-center gap-4 p-5">
+              <h2 className="self-start text-lg font-extrabold">{t.qr.title}</h2>
+              <QrCode
+                code={stats.code}
+                alt={t.qr.alt.replace("{url}", displayUrl(shortUrl))}
+                className="w-[178px] md:w-full md:max-w-[226px]"
+              />
+              <a
+                href={`/api/qr/${stats.code}?format=jpg&download=1`}
+                download={`qr-${stats.code}.jpg`}
+                className="btn-secondary w-full"
+              >
+                {t.qr.download}
+              </a>
+            </section>
+          )}
+          <PrivateAddress url={`${baseUrl}/stats/${stats.publicId}`} />
+        </div>
+      </main>
+    </>
   );
 }
