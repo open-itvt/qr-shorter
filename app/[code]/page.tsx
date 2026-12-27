@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import AutoRedirect from "@/app/components/auto-redirect";
 import SiteHeader from "@/app/components/site-header";
+import { detectBrowser } from "@/lib/browsers";
 import { detectDevice } from "@/lib/devices";
 import { getSeoBaseUrl, siteName } from "@/lib/seo";
 import { isLinkExpired, storage } from "@/lib/storage";
@@ -79,12 +80,14 @@ export default async function ShortCodePage({
   }
 
   const headerStore = await headers();
+  const userAgent = headerStore.get("user-agent");
   const isQrScan = src === "qr";
 
   await storage.recordRedirect(code, {
     type: isQrScan ? "qr_scan" : "redirect",
     ip: getClientIp(headerStore),
-    device: detectDevice(headerStore.get("user-agent")),
+    device: detectDevice(userAgent),
+    browser: detectBrowser(userAgent),
     referer: headerStore.get("referer"),
   });
 

@@ -1,5 +1,7 @@
-import { DEVICE_GROUPS, toPercentages, type Device, type DeviceCounts, type DeviceGroup } from "@/lib/devices";
+import ShareBar from "@/app/components/share-bar";
+import { DEVICE_GROUPS, type Device, type DeviceCounts, type DeviceGroup } from "@/lib/devices";
 import { getDictionary, plural, type Lang } from "@/lib/i18n";
+import { toPercentages } from "@/lib/visit-counts";
 
 const GROUPS = Object.keys(DEVICE_GROUPS) as DeviceGroup[];
 
@@ -40,15 +42,7 @@ export default function DeviceStats({ counts, lang }: { counts: DeviceCounts; la
           </div>
           <ul className="mt-2.5 flex flex-col gap-3">
             {rows.map(({ device, percentage }) => (
-              <li key={device} className="text-sm">
-                <div className="flex justify-between gap-3">
-                  <span>{names[device]}</span>
-                  <span className="font-semibold tabular-nums">{percentage}%</span>
-                </div>
-                <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-full bg-track">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${percentage}%` }} />
-                </div>
-              </li>
+              <ShareBar key={device} label={names[device]} percentage={percentage} />
             ))}
           </ul>
         </div>

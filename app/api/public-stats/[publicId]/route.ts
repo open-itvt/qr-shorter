@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBaseUrl } from "@/lib/base-url";
+import { toBrowserShares } from "@/lib/browsers";
 import { storage } from "@/lib/storage";
 
 export async function GET(
@@ -23,6 +24,7 @@ export async function GET(
     totalClicks: stats.totalClicks,
     qrScans: stats.qrScans,
     devices: stats.devices,
+    browsers: toBrowserShares(stats.browsers),
     expiresAt: stats.expiresAt,
     shortUrl: `${baseUrl}/${stats.code}`,
     statsUrl: `${baseUrl}/stats/${stats.publicId}`,

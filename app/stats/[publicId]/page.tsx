@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import BrowserStats from "@/app/components/browser-stats";
 import CopyButton from "@/app/components/copy-button";
 import DeviceStats from "@/app/components/device-stats";
 import LocalDate from "@/app/components/local-date";
@@ -7,6 +8,7 @@ import QrCode from "@/app/components/qr-code";
 import SiteHeader from "@/app/components/site-header";
 import { PrivateAddress, RefreshButton } from "@/app/components/stats-actions";
 import { getBaseUrl } from "@/lib/base-url";
+import { toBrowserShares } from "@/lib/browsers";
 import { displayUrl, getDictionary, plural } from "@/lib/i18n";
 import { siteName } from "@/lib/seo";
 import { getServerLang } from "@/lib/server-lang";
@@ -108,6 +110,8 @@ export default async function StatsDetailsPage({ params }: StatsPageProps) {
               </Row>
             </dl>
           </section>
+
+          <BrowserStats shares={toBrowserShares(stats.browsers)} lang={lang} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 sm:gap-4">

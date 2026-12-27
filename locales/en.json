@@ -116,6 +116,11 @@
     "copyPrivate": "Copy the private statistics address",
     "description": "Details and statistics for this short link."
   },
+  "browsers": {
+    "title": "Browsers",
+    "other": "Other",
+    "tooFew": "To protect privacy, they appear after {count} visits."
+  },
   "devices": {
     "title": "Devices",
     "desktop": "Desktop",

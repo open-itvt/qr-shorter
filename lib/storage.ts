@@ -4,8 +4,10 @@ import { customAlphabet } from "nanoid";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { BROWSERS, type Browser, type BrowserCounts } from "@/lib/browsers";
 import { isReservedCode, isValidCode } from "@/lib/custom-code";
-import { DEVICES, toDeviceCounts, type Device, type DeviceCounts } from "@/lib/devices";
+import { DEVICES, type Device, type DeviceCounts } from "@/lib/devices";
+import { toCounts } from "@/lib/visit-counts";
 
 type LinkRecord = {
   code: string;
@@ -25,12 +27,20 @@ type LinkEvent = {
   referer?: string | null;
 };
 
-/** A visit to record. The device only raises a counter: it is not stored with the event. */
-type Visit = Omit<LinkEvent, "createdAt"> & { ip: string | null; device: Device | null };
+/**
+ * A visit to record. The device and the browser only raise separate counters:
+ * they are not stored with the event or with each other.
+ */
+type Visit = Omit<LinkEvent, "createdAt"> & {
+  ip: string | null;
+  device: Device | null;
+  browser: Browser | null;
+};
 
 type LinkStats = LinkRecord & {
   recentEvents: LinkEvent[];
   devices: DeviceCounts;
+  browsers: BrowserCounts;
 };
 
 type CreateShortLinkOptions = {
@@ -170,6 +180,14 @@ class SqliteStorage implements StorageEngine {
         device TEXT NOT NULL,
         visits INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (code, device),
+        FOREIGN KEY(code) REFERENCES links(code) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS link_browsers (
+        code TEXT NOT NULL,
+        browser TEXT NOT NULL,
+        visits INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (code, browser),
         FOREIGN KEY(code) REFERENCES links(code) ON DELETE CASCADE
       );
 
@@ -396,6 +414,13 @@ this.db
         )
         .run(code, event.device);
     }
+    if (event.browser) {
+      this.db
+        .prepare(
+          "INSERT INTO link_browsers (code, browser, visits) VALUES (?, ?, 1) ON CONFLICT (code, browser) DO UPDATE SET visits = visits + 1",
+        )
+        .run(code, event.browser);
+    }
   }
 
   async getStats(code: string): Promise<LinkStats | null> {
@@ -416,10 +441,14 @@ this.db
     const deviceRows = this.db
       .prepare("SELECT device, visits FROM link_devices WHERE code = ?")
       .all(code) as { device: string; visits: number }[];
+    const browserRows = this.db
+      .prepare("SELECT browser, visits FROM link_browsers WHERE code = ?")
+      .all(code) as { browser: string; visits: number }[];
 
     return {
       ...link,
-      devices: toDeviceCounts(Object.fromEntries(deviceRows.map((row) => [row.device, row.visits]))),
+      devices: toCounts(DEVICES, Object.fromEntries(deviceRows.map((row) => [row.device, row.visits]))),
+      browsers: toCounts(BROWSERS, Object.fromEntries(browserRows.map((row) => [row.browser, row.visits]))),
       recentEvents: recentEvents.map((evt) => ({
         type: evt.type,
         createdAt: evt.created_at,
@@ -470,6 +499,10 @@ class RedisStorage implements StorageEngine {
 
   protected deviceField(device: Device): string {
     return `device:${device}`;
+  }
+
+  protected browserField(browser: Browser): string {
+    return `browser:${browser}`;
   }
 
   protected publicIdKey(publicId: string): string {
@@ -619,6 +652,9 @@ class RedisStorage implements StorageEngine {
     if (event.device) {
       await this.redis.hincrby(linkKey, this.deviceField(event.device), 1);
     }
+    if (event.browser) {
+      await this.redis.hincrby(linkKey, this.browserField(event.browser), 1);
+    }
     await this.redis.hset(linkKey, { lastAccessedAt: now });
 
     const payload = JSON.stringify({
@@ -638,14 +674,20 @@ class RedisStorage implements StorageEngine {
       return null;
     }
     const rawEvents = await this.redis.lrange<string>(this.eventsKey(code), 0, 19);
-    const deviceFields = await this.redis.hmget<Record<string, unknown>>(
+    const counters = await this.redis.hmget<Record<string, unknown>>(
       this.linkKey(code),
       ...DEVICES.map((device) => this.deviceField(device)),
+      ...BROWSERS.map((browser) => this.browserField(browser)),
     );
     return {
       ...link,
-      devices: toDeviceCounts(
-        Object.fromEntries(DEVICES.map((device) => [device, deviceFields?.[this.deviceField(device)]])),
+      devices: toCounts(
+        DEVICES,
+        Object.fromEntries(DEVICES.map((device) => [device, counters?.[this.deviceField(device)]])),
+      ),
+      browsers: toCounts(
+        BROWSERS,
+        Object.fromEntries(BROWSERS.map((browser) => [browser, counters?.[this.browserField(browser)]])),
       ),
       recentEvents: rawEvents
         .map((item) => {

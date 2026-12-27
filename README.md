@@ -9,7 +9,7 @@ URL shortener + QR code generator with redirect/QR statistics and light/dark mod
 - Generate QR code for each short URL (`/api/qr/{code}`).
 - Track redirect counts and QR scan counts.
 - Show stats in the UI and API (`/api/stats/{code}`).
-- Count visits per operating system. The user agent is reduced to a system name (`lib/devices.ts`) and never stored.
+- Count visits per operating system and browser. The user agent is reduced to two names (`lib/devices.ts`, `lib/browsers.ts`) and never stored.
 - Polish and English interface.
 - Settings: light, dark or system theme, contrast, font, text size, language, and the screen shown before a redirect.
 

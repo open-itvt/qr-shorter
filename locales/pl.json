@@ -116,6 +116,11 @@
     "copyPrivate": "Kopiuj prywatny adres statystyk",
     "description": "Statystyki i szczegóły linku"
   },
+  "browsers": {
+    "title": "Przeglądarki",
+    "other": "Inne",
+    "tooFew": "Aby chronić prywatność, pokażemy je po {count} wejściach."
+  },
   "devices": {
     "title": "Urządzenia",
     "desktop": "Desktop",
