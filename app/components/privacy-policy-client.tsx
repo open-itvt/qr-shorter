@@ -205,7 +205,7 @@ export default function PrivacyPolicyClient() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <SiteHeader showHistoryLink={true} />
+      <SiteHeader />
 
       <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
         <div className="rounded-[2rem] border border-slate-200 bg-surface px-5 py-8 shadow-sm dark:border-slate-700 sm:px-8 sm:py-10">

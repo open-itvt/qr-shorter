@@ -2,61 +2,128 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --background: #f5f6fa;
   --surface: #ffffff;
   --foreground: #0f172a;
   --muted: #475569;
-  --primary: #25af74;
-  --badge-bg: #eef2f7;
-  --badge-fg: #334155;
+  --line: #dbe1ea;
+  --track: #eaeef4;
+  --primary: #15794c;
+  --on-primary: #ffffff;
+  --danger: #b42318;
 }
 
 @theme inline {
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-track: var(--track);
   --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-danger: var(--danger);
+  --radius-card: 1.75rem;
 }
 
 .dark {
+  color-scheme: dark;
   --background: #020617;
   --surface: #0f172a;
   --foreground: #e2e8f0;
-  --muted: #94a3b8;
+  --muted: #a3b1c6;
+  --line: #2a3850;
+  --track: #1c2940;
   --primary: #45c38d;
+  --on-primary: #03150d;
+  --danger: #fda29b;
 }
 
-html[data-contrast="high"]:not(.dark) {
+/* Contrast palettes. The same rules colour the previews in the settings dialog. */
+:root[data-contrast="high"]:not(.dark),
+[data-swatch="light-high"] {
   --background: #ffffff;
-  --surface: #f8fafc;
+  --surface: #ffffff;
   --foreground: #020617;
   --muted: #1e293b;
-  --primary: #0f766e;
+  --line: #64748b;
+  --track: #e2e8f0;
+  --primary: #0f5f49;
+  --on-primary: #ffffff;
+  --danger: #991b1b;
 }
 
-html.dark[data-contrast="high"] {
+:root[data-contrast="extra"]:not(.dark),
+[data-swatch="light-extra"] {
+  --background: #ffffff;
+  --surface: #ffffff;
+  --foreground: #000000;
+  --muted: #111827;
+  --line: #000000;
+  --track: #e5e7eb;
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --danger: #7f1d1d;
+}
+
+:root.dark[data-contrast="high"],
+[data-swatch="dark-high"] {
   --background: #000000;
   --surface: #111827;
   --foreground: #ffffff;
   --muted: #e5e7eb;
+  --line: #94a3b8;
+  --track: #273244;
   --primary: #34d399;
+  --on-primary: #000000;
+  --danger: #fecaca;
 }
 
-html[data-contrast="extra"]:not(.dark) {
-  --background: #ffffff;
-  --surface: #f1f5f9;
-  --foreground: #000000;
-  --muted: #111827;
-  --primary: #0f172a;
-}
-
-html.dark[data-contrast="extra"] {
+:root.dark[data-contrast="extra"],
+[data-swatch="dark-extra"] {
   --background: #000000;
-  --surface: #0b1120;
+  --surface: #000000;
   --foreground: #ffffff;
   --muted: #f8fafc;
+  --line: #ffffff;
+  --track: #262626;
   --primary: #facc15;
+  --on-primary: #000000;
+  --danger: #fecaca;
+}
+
+[data-swatch="light-default"] {
+  --background: #f5f6fa;
+  --foreground: #0f172a;
+  --line: #dbe1ea;
+  --primary: #15794c;
+}
+
+[data-swatch="dark-default"] {
+  --background: #020617;
+  --foreground: #e2e8f0;
+  --line: #2a3850;
+  --primary: #45c38d;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 html[data-font="readable"] body {
@@ -68,88 +135,50 @@ html[data-font="serif"] body {
   font-family: Georgia, Cambria, "Times New Roman", serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
-html {
-  scroll-behavior: smooth;
+/* Set before first paint when the visitor chose to skip the redirect screen. */
+html[data-skip-redirect-screen] .redirect-screen {
+  visibility: hidden;
 }
 
-/* Headings: zgodne z Tailwind (layer base) i komponent badge (layer components) */
 @layer base {
-  h1, h2, h3 {
-    color: var(--foreground);
-    text-align: left;
-    margin-top: 0;
-    margin-bottom: 0.5rem;
-    line-height: 1.25;
+  button:not(:disabled),
+  [role="switch"]:not(:disabled) {
+    cursor: pointer;
   }
 
-  h1 {
-    @apply text-xl font-extrabold; /* ~1.25rem (zmniejszone) */
-    margin: 0 0 1rem 0;
-  }
-
-  h2 {
-    @apply text-lg font-extrabold; /* ~1.125rem (zmniejszone) */
-    margin: 1.25rem 0 0.6rem 0;
-  }
-
-  h3 {
-    @apply text-lg font-semibold; /* ~1.125rem */
-    margin: 1rem 0 0.5rem 0;
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .heading-badge {
-    @apply inline-block rounded-full font-semibold text-sm align-middle px-3 py-0.5;
-    background: var(--badge-bg);
-    color: var(--badge-fg);
-    margin-right: 0.5rem;
-  }
-  /* Subtitle style used for small uppercase headings under the main title */
-  .heading-subtitle {
-    @apply text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400;
-    margin: 0 0 0.5rem 0;
+  .card {
+    @apply rounded-card border border-line bg-surface;
   }
 
-  /* Contrast fixes for light and dark modes (no commit requested) */
-  header a.text-3xl {
-    color: #0F766E; /* darker primary for sufficient contrast on light bg */
+  .btn-primary {
+    @apply inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary px-8 py-2 text-center text-[1.0625rem] font-bold text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70;
   }
 
-  .dark header a.text-3xl {
-    color: var(--primary); /* use theme primary in dark mode (already suitable) */
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 py-2 text-center text-[0.9375rem] font-semibold text-foreground hover:bg-track;
   }
 
-  h1 > .text-primary,
-  h1 .text-primary {
-    color: #0F766E; /* hero emphasized span - darker on light bg */
+  .btn-text {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-foreground hover:underline;
   }
 
-  .dark h1 > .text-primary,
-  .dark h1 .text-primary {
-    color: var(--primary); /* in dark mode keep primary variable (contrasts OK on dark surface) */
+  .btn-icon {
+    /* Fixed size on purpose: the header must fit at 200% text size. */
+    @apply inline-flex size-[44px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-foreground hover:bg-track;
   }
 
-  .heading-subtitle {
-    color: #475569; /* stronger muted on light bg */
+  .field {
+    @apply w-full min-w-0 rounded-full border border-line bg-surface text-base text-foreground placeholder:text-muted placeholder:opacity-100;
   }
-
-  .dark .heading-subtitle {
-    color: #CBD5E1; /* lighter muted in dark mode to meet contrast */
-  }
-}
-
-/* Responsywność: mniejsze rozmiary nagłówków na małych ekranach */
-@media (max-width: 640px) {
-  h1 { @apply text-lg; }
-  h2 { @apply text-base; }
-  h3 { @apply text-sm; }
 }

@@ -92,7 +92,7 @@ export default async function ShortCodePage({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader showHistoryLink={false} />
+      <SiteHeader />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-12 text-center">
         {/* The metadata above is used by crawlers and social previews; browsers redirect immediately. */}
         <AutoRedirect targetUrl={link.url} message={link.message} lang={lang} />
