@@ -5,7 +5,8 @@ URL shortener + QR code generator with redirect/QR statistics and light/dark mod
 ## Features
 
 - Shorten long links into unique codes.
-- Redirect by visiting `/{code}`.
+- Redirect by visiting `/{code}`, or `/a/{code}` for links made with the API.
+- Public API for making links (`POST` or `GET /api/links`), described in `/llms.txt`.
 - Generate QR code for each short URL (`/api/qr/{code}`).
 - Track redirect counts and QR scan counts.
 - Show stats in the UI and API (`/api/stats/{code}`).
@@ -43,7 +44,7 @@ Setting `NEXT_PUBLIC_BASE_URL` helps avoid links pointing to temporary preview d
 
 ## AI / LLM discovery
 
-- The site exposes a lightweight [`/llms.txt`](app/llms.txt/route.ts) endpoint with core page references and a no-analytics note.
+- The site exposes a lightweight [`/llms.txt`](app/llms.txt/route.ts) endpoint with core page references and instructions for the link API.
 
 ## Interface
 
