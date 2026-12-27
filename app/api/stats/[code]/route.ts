@@ -15,8 +15,8 @@ export async function GET(
 
   const baseUrl = await getBaseUrl();
   return NextResponse.json({
+    // The code is public, so nothing here may lead to the private stats page.
     code: stats.code,
-    publicId: stats.publicId,
     url: stats.url,
     createdAt: stats.createdAt,
     lastAccessedAt: stats.lastAccessedAt,
@@ -26,7 +26,6 @@ export async function GET(
     message: stats.message,
     recentEvents: stats.recentEvents,
     shortUrl: `${baseUrl}/${stats.code}`,
-    statsUrl: `${baseUrl}/stats/${stats.publicId}`,
     qrUrl: `${baseUrl}/api/qr/${stats.code}`,
   });
 }
