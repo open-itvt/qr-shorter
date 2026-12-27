@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useLanguage } from "@/app/components/preferences-provider";
 import SiteHeader from "@/app/components/site-header";
-
-type LanguageCode = "pl" | "en";
+import type { Lang } from "@/lib/i18n";
 
 type Section = {
   title: string;
@@ -24,7 +23,7 @@ type PolicyCopy = {
   backHome: string;
 };
 
-const copy: Record<LanguageCode, PolicyCopy> = {
+const copy: Record<Lang, PolicyCopy> = {
   en: {
     heading: "Privacy Policy",
     effectiveDate: "Effective date: May 4, 2026",
@@ -163,52 +162,15 @@ const copy: Record<LanguageCode, PolicyCopy> = {
   },
 };
 
-function getInitialLanguage(): LanguageCode {
-  if (typeof window === "undefined") {
-    return "pl";
-  }
-
-  try {
-    const stored = localStorage.getItem("site-language");
-    if (stored === "pl" || stored === "en") {
-      return stored;
-    }
-  } catch {
-    // Ignore storage errors and fall back to browser language.
-  }
-
-  return navigator.language?.startsWith("pl") ? "pl" : "en";
-}
-
 export default function PrivacyPolicyClient() {
-  const [lang, setLang] = useState<LanguageCode>(() => getInitialLanguage());
-
-  useEffect(() => {
-    try {
-      document.documentElement.lang = lang;
-    } catch {
-      // Ignore DOM access failures during hydration.
-    }
-  }, [lang]);
-
-  useEffect(() => {
-    const syncLanguage = () => {
-      setLang(getInitialLanguage());
-    };
-
-    syncLanguage();
-    window.addEventListener("storage", syncLanguage);
-    return () => window.removeEventListener("storage", syncLanguage);
-  }, []);
-
-  const content = useMemo(() => copy[lang], [lang]);
+  const content = copy[useLanguage().lang];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div>
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
-        <div className="rounded-[2rem] border border-slate-200 bg-surface px-5 py-8 shadow-sm dark:border-slate-700 sm:px-8 sm:py-10">
+        <div className="rounded-[2rem] border border-line bg-surface px-5 py-8 sm:px-8 sm:py-10">
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-primary">{content.effectiveDate}</p>
           <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-5xl">{content.heading}</h1>
           <p className="mt-5 max-w-3xl text-base leading-7 text-muted sm:text-lg sm:leading-8">{content.intro}</p>
@@ -232,10 +194,10 @@ export default function PrivacyPolicyClient() {
               </section>
             ))}
 
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-background/60 p-5 dark:border-slate-700">
+            <section className="space-y-4 rounded-2xl border border-line bg-background/60 p-5">
               <h2 className="text-xl font-bold sm:text-2xl">{content.contactTitle}</h2>
               <p className="text-sm leading-7 text-foreground/90 sm:text-base sm:leading-8">{content.contactBody}</p>
-              <div className="rounded-xl border border-slate-200 bg-surface p-4 dark:border-slate-700">
+              <div className="rounded-xl border border-line bg-surface p-4">
                 <p className="text-base font-semibold text-foreground">{content.contactName}</p>
                 <a href={`mailto:${content.contactEmail}`} className="mt-1 inline-flex text-sm font-semibold text-primary transition hover:underline">
                   {content.contactEmail}
