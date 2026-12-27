@@ -116,6 +116,19 @@
     "copyPrivate": "Copy the private statistics address",
     "description": "Details and statistics for this short link."
   },
+  "devices": {
+    "title": "Devices",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "other": "Other",
+    "empty": "No data yet. It is collected from the next visits on.",
+    "visits": {
+      "one": "{count} visit",
+      "few": "{count} visits",
+      "many": "{count} visits",
+      "other": "{count} visits"
+    }
+  },
   "redirect": {
     "countdown": {
       "one": "In {count} second you will go to",

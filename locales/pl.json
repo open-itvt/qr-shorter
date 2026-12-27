@@ -116,6 +116,19 @@
     "copyPrivate": "Kopiuj prywatny adres statystyk",
     "description": "Statystyki i szczegóły linku"
   },
+  "devices": {
+    "title": "Urządzenia",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "other": "Inne",
+    "empty": "Brak danych. Zbieramy je od kolejnych wejść.",
+    "visits": {
+      "one": "{count} wejście",
+      "few": "{count} wejścia",
+      "many": "{count} wejść",
+      "other": "{count} wejść"
+    }
+  },
   "redirect": {
     "countdown": {
       "one": "Za {count} sekundę przejdziesz do",

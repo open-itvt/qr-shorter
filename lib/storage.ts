@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isReservedCode, isValidCode } from "@/lib/custom-code";
+import { DEVICES, toDeviceCounts, type Device, type DeviceCounts } from "@/lib/devices";
 
 type LinkRecord = {
   code: string;
@@ -22,12 +23,15 @@ type LinkEvent = {
   type: "redirect" | "qr_scan";
   createdAt: string;
   ip?: string | null;
-  userAgent?: string | null;
   referer?: string | null;
 };
 
+/** A visit to record. The device only raises a counter: it is not stored with the event. */
+type Visit = Omit<LinkEvent, "createdAt"> & { device: Device | null };
+
 type LinkStats = LinkRecord & {
   recentEvents: LinkEvent[];
+  devices: DeviceCounts;
 };
 
 type CreateShortLinkOptions = {
@@ -51,7 +55,7 @@ interface StorageEngine {
   createShortLink(url: string, options?: CreateShortLinkOptions): Promise<LinkRecord>;
   getByCode(code: string): Promise<LinkRecord | null>;
   getByPublicId(publicId: string): Promise<LinkRecord | null>;
-  recordRedirect(code: string, event: Omit<LinkEvent, "createdAt">): Promise<void>;
+  recordRedirect(code: string, event: Visit): Promise<void>;
   getStats(code: string): Promise<LinkStats | null>;
   getStatsByPublicId(publicId: string): Promise<LinkStats | null>;
   listHistory(limit: number): Promise<HistoryRecord[]>;
@@ -168,9 +172,17 @@ class SqliteStorage implements StorageEngine {
         type TEXT NOT NULL,
         created_at TEXT NOT NULL,
         ip TEXT,
-        user_agent TEXT,
+        user_agent TEXT, -- no longer written
         referer TEXT,
         FOREIGN KEY(code) REFERENCES links(code)
+      );
+
+      CREATE TABLE IF NOT EXISTS link_devices (
+        code TEXT NOT NULL,
+        device TEXT NOT NULL,
+        visits INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (code, device),
+        FOREIGN KEY(code) REFERENCES links(code) ON DELETE CASCADE
       );
 
       CREATE INDEX IF NOT EXISTS idx_events_code_created ON events (code, created_at DESC);
@@ -376,7 +388,7 @@ this.db
     return normalizeRow(row);
   }
 
-  async recordRedirect(code: string, event: Omit<LinkEvent, "createdAt">): Promise<void> {
+  async recordRedirect(code: string, event: Visit): Promise<void> {
     const now = new Date().toISOString();
     const isQr = event.type === "qr_scan";
     this.db
@@ -386,9 +398,16 @@ this.db
       .run(isQr ? 1 : 0, now, code);
     this.db
       .prepare(
-        "INSERT INTO events (code, type, created_at, ip, user_agent, referer) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO events (code, type, created_at, ip, referer) VALUES (?, ?, ?, ?, ?)",
       )
-      .run(code, event.type, now, event.ip ?? null, event.userAgent ?? null, event.referer ?? null);
+      .run(code, event.type, now, event.ip ?? null, event.referer ?? null);
+    if (event.device) {
+      this.db
+        .prepare(
+          "INSERT INTO link_devices (code, device, visits) VALUES (?, ?, 1) ON CONFLICT (code, device) DO UPDATE SET visits = visits + 1",
+        )
+        .run(code, event.device);
+    }
   }
 
   async getStats(code: string): Promise<LinkStats | null> {
@@ -399,23 +418,25 @@ this.db
 
     const recentEvents = this.db
       .prepare(
-        "SELECT type, created_at, ip, user_agent, referer FROM events WHERE code = ? ORDER BY created_at DESC LIMIT 20",
+        "SELECT type, created_at, ip, referer FROM events WHERE code = ? ORDER BY created_at DESC LIMIT 20",
       )
       .all(code) as {
       type: "redirect" | "qr_scan";
       created_at: string;
       ip: string | null;
-      user_agent: string | null;
       referer: string | null;
     }[];
+    const deviceRows = this.db
+      .prepare("SELECT device, visits FROM link_devices WHERE code = ?")
+      .all(code) as { device: string; visits: number }[];
 
     return {
       ...link,
+      devices: toDeviceCounts(Object.fromEntries(deviceRows.map((row) => [row.device, row.visits]))),
       recentEvents: recentEvents.map((evt) => ({
         type: evt.type,
         createdAt: evt.created_at,
         ip: evt.ip,
-        userAgent: evt.user_agent,
         referer: evt.referer,
       })),
     };
@@ -501,6 +522,10 @@ class RedisStorage implements StorageEngine {
 
   protected eventsKey(code: string): string {
     return `qr:events:${code}`;
+  }
+
+  protected deviceField(device: Device): string {
+    return `device:${device}`;
   }
 
   protected publicIdKey(publicId: string): string {
@@ -640,12 +665,15 @@ class RedisStorage implements StorageEngine {
     };
   }
 
-  async recordRedirect(code: string, event: Omit<LinkEvent, "createdAt">): Promise<void> {
+  async recordRedirect(code: string, event: Visit): Promise<void> {
     const now = new Date().toISOString();
     const linkKey = this.linkKey(code);
     await this.redis.hincrby(linkKey, "totalClicks", 1);
     if (event.type === "qr_scan") {
       await this.redis.hincrby(linkKey, "qrScans", 1);
+    }
+    if (event.device) {
+      await this.redis.hincrby(linkKey, this.deviceField(event.device), 1);
     }
     await this.redis.hset(linkKey, { lastAccessedAt: now });
 
@@ -653,7 +681,6 @@ class RedisStorage implements StorageEngine {
       type: event.type,
       createdAt: now,
       ip: event.ip ?? null,
-      userAgent: event.userAgent ?? null,
       referer: event.referer ?? null,
     } satisfies LinkEvent);
     const eventsKey = this.eventsKey(code);
@@ -667,17 +694,26 @@ class RedisStorage implements StorageEngine {
       return null;
     }
     const rawEvents = await this.redis.lrange<string>(this.eventsKey(code), 0, 19);
+    const deviceFields = await this.redis.hmget<Record<string, unknown>>(
+      this.linkKey(code),
+      ...DEVICES.map((device) => this.deviceField(device)),
+    );
     return {
       ...link,
+      devices: toDeviceCounts(
+        Object.fromEntries(DEVICES.map((device) => [device, deviceFields?.[this.deviceField(device)]])),
+      ),
       recentEvents: rawEvents
         .map((item) => {
           try {
-            return JSON.parse(item) as LinkEvent;
+            // Older events also hold a full user agent, which must not leave the storage.
+            const { type, createdAt, ip, referer } = JSON.parse(item) as LinkEvent;
+            return { type, createdAt, ip, referer };
           } catch {
             return null;
           }
         })
-        .filter((item): item is LinkEvent => item !== null),
+        .filter((item) => item !== null),
     };
   }
 

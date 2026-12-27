@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CopyButton from "@/app/components/copy-button";
+import DeviceStats from "@/app/components/device-stats";
 import LocalDate from "@/app/components/local-date";
 import QrCode from "@/app/components/qr-code";
 import SiteHeader from "@/app/components/site-header";
@@ -110,6 +111,7 @@ export default async function StatsDetailsPage({ params }: StatsPageProps) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+          <DeviceStats counts={stats.devices} lang={lang} />
           {isLinkExpired(stats) ? null : (
             <section className="card flex flex-col items-center gap-4 p-5">
               <h2 className="self-start text-lg font-extrabold">{t.qr.title}</h2>
