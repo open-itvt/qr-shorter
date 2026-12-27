@@ -57,6 +57,7 @@
     "url": "Wklej pełny adres, np. https://example.com",
     "clipboard": "Przeglądarka nie dała dostępu do schowka. Wklej link ręcznie.",
     "code": "Końcówka może mieć od 5 do 30 znaków: litery bez polskich znaków, cyfry, myślnik i podkreślenie.",
+    "codeReserved": "Tej końcówki używa QR Shorter. Wybierz inną.",
     "codeTaken": "Ta końcówka jest już zajęta. Wybierz inną.",
     "expiryDate": "Wybierz dzisiejszą lub późniejszą datę.",
     "expiryDays": "Podaj liczbę dni od 1 do 365.",

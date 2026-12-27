@@ -6,12 +6,11 @@ import { useLanguage } from "@/app/components/preferences-provider";
 import SegmentedControl from "@/app/components/segmented-control";
 import ShortenResult, { type ShortenedLink } from "@/app/components/shorten-result";
 import SiteHeader from "@/app/components/site-header";
+import { isReservedCode, isValidCode } from "@/lib/custom-code";
 import { addToHistory } from "@/lib/history";
 
 type ExpiryMode = "none" | "date" | "days";
 type FormError = { field: "url" | "code" | "expiry"; message: string };
-
-const CODE_PATTERN = /^[A-Za-z0-9_-]{5,30}$/;
 
 function isWebUrl(value: string): boolean {
   try {
@@ -103,7 +102,8 @@ export default function HomePageClient() {
     const longUrl = url.trim();
     const customCode = code.trim();
     if (!isWebUrl(longUrl)) return showError("url", t.errors.url);
-    if (customCode && !CODE_PATTERN.test(customCode)) return showError("code", t.errors.code);
+    if (customCode && !isValidCode(customCode)) return showError("code", t.errors.code);
+    if (isReservedCode(customCode)) return showError("code", t.errors.codeReserved);
 
     const expiresAt = getExpiresAt(expiryMode, expiryDate, expiryDays);
     if (expiresAt === undefined) {

@@ -57,6 +57,7 @@
     "url": "Paste a full address, e.g. https://example.com",
     "clipboard": "The browser blocked access to the clipboard. Paste the link by hand.",
     "code": "The ending can have 5 to 30 characters: letters, digits, dashes, and underscores.",
+    "codeReserved": "QR Shorter uses this ending. Choose another one.",
     "codeTaken": "This ending is already taken. Choose another one.",
     "expiryDate": "Choose today or a later date.",
     "expiryDays": "Enter a number of days from 1 to 365.",

@@ -4,6 +4,7 @@ import { customAlphabet } from "nanoid";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { isReservedCode, isValidCode } from "@/lib/custom-code";
 
 type LinkRecord = {
   code: string;
@@ -96,10 +97,14 @@ function normalizeCustomCode(value: string | null | undefined): string | null {
     return null;
   }
 
-  if (!/^[A-Za-z0-9_-]{5,30}$/.test(trimmed)) {
+  if (!isValidCode(trimmed)) {
     throw new Error(
       "Custom code must be 5-30 characters and can only include letters, numbers, dashes, or underscores.",
     );
+  }
+
+  if (isReservedCode(trimmed)) {
+    throw new Error("This custom code is reserved.");
   }
 
   return trimmed;
