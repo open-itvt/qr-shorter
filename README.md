@@ -24,6 +24,8 @@ URL shortener + QR code generator with redirect/QR statistics and light/dark mod
 If Redis variables are present, Redis is used automatically.  
 If not, SQLite is used.
 
+Every Redis command is a trip over the network, so `vercel.json` runs the functions in Frankfurt (`fra1`), close to the database. Change the region if the database moves.
+
 ## Base URL on Vercel
 
 Generated short URLs and QR destinations use this priority:
