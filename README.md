@@ -9,7 +9,8 @@ URL shortener + QR code generator with redirect/QR statistics and light/dark mod
 - Generate QR code for each short URL (`/api/qr/{code}`).
 - Track redirect counts and QR scan counts.
 - Show stats in the UI and API (`/api/stats/{code}`).
-- Light and dark mode toggle.
+- Polish and English interface.
+- Settings: light, dark or system theme, contrast, font, text size, language, and the screen shown before a redirect.
 
 ## Storage
 
@@ -42,6 +43,13 @@ Setting `NEXT_PUBLIC_BASE_URL` helps avoid links pointing to temporary preview d
 ## AI / LLM discovery
 
 - The site exposes a lightweight [`/llms.txt`](app/llms.txt/route.ts) endpoint with core page references and a no-analytics note.
+
+## Interface
+
+- Colors are CSS variables in `app/globals.css`, one palette per theme and contrast mode. Run `npm run check:contrast` after changing them.
+- Texts live in `locales/pl.json` and `locales/en.json`; both files need the same keys.
+- The language is read on the server from the `site-language` cookie, then from the browser's `Accept-Language`.
+- Other settings are stored in the browser's `localStorage` (`lib/preferences.ts`) and applied before the first paint.
 
 ## Run locally
 

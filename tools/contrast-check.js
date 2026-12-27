@@ -1,64 +1,63 @@
-function hexToRgb(hex) {
-  const h = hex.replace('#', '');
-  const bigint = parseInt(h, 16);
-  if (h.length === 6) {
-    return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
-  }
-  if (h.length === 3) {
-    return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
-  }
-  throw new Error('Invalid hex: ' + hex);
-}
+// Checks the text contrast of every palette in app/globals.css (WCAG AA, 4.5:1).
+// Usage: npm run check:contrast
+/* eslint-disable @typescript-eslint/no-require-imports */
+const fs = require("node:fs");
+const path = require("node:path");
 
-function srgbToLinear(c) {
-  c = c / 255;
-  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+const MIN_RATIO = 4.5;
+const PAIRS = [
+  ["foreground", "background"],
+  ["foreground", "surface"],
+  ["foreground", "track"],
+  ["muted", "background"],
+  ["muted", "surface"],
+  ["muted", "track"],
+  ["primary", "background"],
+  ["primary", "surface"],
+  ["on-primary", "primary"],
+  ["danger", "surface"],
+];
+
+const css = fs.readFileSync(path.join(__dirname, "../app/globals.css"), "utf8");
+
+function readPalette(selector) {
+  const start = css.indexOf(`\n${selector}`);
+  if (start === -1) throw new Error(`Palette not found: ${selector}`);
+  const block = css.slice(css.indexOf("{", start), css.indexOf("}", start));
+  return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map(([, name, hex]) => [name, hex]));
 }
 
 function luminance(hex) {
-  const [r,g,b] = hexToRgb(hex);
-  const R = srgbToLinear(r);
-  const G = srgbToLinear(g);
-  const B = srgbToLinear(b);
-  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+  const [r, g, b] = [1, 3, 5].map((index) => {
+    const channel = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(hex1, hex2) {
-  const L1 = luminance(hex1);
-  const L2 = luminance(hex2);
-  const lighter = Math.max(L1, L2);
-  const darker = Math.min(L1, L2);
+function contrast(first, second) {
+  const [darker, lighter] = [luminance(first), luminance(second)].sort((a, b) => a - b);
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-const tests = [
-  {name: 'original primary', color: '#25AF74', bg: '#f5f6fa'},
-  {name: 'proposed primary (#0F766E)', color: '#0F766E', bg: '#f5f6fa'},
-  {name: 'heading-subtitle (#475569)', color: '#475569', bg: '#f5f6fa'},
-  {name: 'small primary alt (#1F7F66)', color: '#1F7F66', bg: '#f5f6fa'},
-  // also test dark bg contrast
-  {name: 'proposed primary on dark surface', color: '#0F766E', bg: '#0f172a'},
-  {name: 'heading-subtitle on dark surface', color: '#475569', bg: '#0f172a'},
-];
+const palettes = {
+  light: readPalette(":root {"),
+  "light, high contrast": readPalette(':root[data-contrast="high"]:not(.dark)'),
+  "light, maximum contrast": readPalette(':root[data-contrast="extra"]:not(.dark)'),
+  dark: readPalette(".dark {"),
+  "dark, high contrast": readPalette(':root.dark[data-contrast="high"]'),
+  "dark, maximum contrast": readPalette(':root.dark[data-contrast="extra"]'),
+};
 
-console.log('Background (light): #f5f6fa');
-console.log('Background (dark surface): #0f172a');
-console.log('');
-for (const t of tests) {
-  const ratio = contrast(t.color, t.bg);
-  console.log(`${t.name.padEnd(38)} ${t.color} on ${t.bg} -> contrast: ${ratio.toFixed(2)}:1`);
+let failures = 0;
+for (const [name, palette] of Object.entries(palettes)) {
+  console.log(`\n${name}`);
+  for (const [text, background] of PAIRS) {
+    const ratio = contrast(palette[text], palette[background]);
+    const passes = ratio >= MIN_RATIO;
+    if (!passes) failures += 1;
+    console.log(`  ${passes ? "ok  " : "FAIL"} ${ratio.toFixed(2).padStart(5)}:1  ${text} on ${background}`);
+  }
 }
 
-// helper: check thresholds
-n = [
-  {selector: 'QR Shorter (.text-3xl)', color: '#0F766E', bg: '#f5f6fa', size: 'small? maybe', threshold: 4.5},
-  {selector: 'h1 > span (hero emphasize)', color: '#0F766E', bg: '#f5f6fa', size: 'large (h1 ~33px)', threshold: 3},
-  {selector: '.heading-subtitle', color: '#475569', bg: '#f5f6fa', size: 'normal', threshold: 4.5},
-];
-
-console.log('\nThreshold checks:');
-for (const item of n) {
-  const r = contrast(item.color, item.bg);
-  const pass = r >= item.threshold ? 'PASS' : 'FAIL';
-  console.log(`${item.selector.padEnd(36)} ${r.toFixed(2)}:1  threshold ${item.threshold} -> ${pass}`);
-}
+process.exitCode = failures > 0 ? 1 : 0;
