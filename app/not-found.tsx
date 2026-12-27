@@ -1,33 +1,44 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
+import RequestedAddress from "@/app/components/requested-address";
 import SiteHeader from "@/app/components/site-header";
+import { getDictionary } from "@/lib/i18n";
+import { getServerLang } from "@/lib/server-lang";
 
 export default async function NotFound() {
-  const cookieStore = await cookies();
-  const langCookie = cookieStore.get("site-language")?.value;
-  const lang = langCookie === "pl" ? "pl" : "en";
-
-  const copy = {
-    title: lang === "pl" ? "404 — Strona nie znaleziona" : "404 — Page Not Found",
-    heading: lang === "pl" ? "Nie znaleziono strony" : "Page Not Found",
-    description: lang === "pl" ? "Link, który próbujesz otworzyć, jest nieprawidłowy, wygasł lub został usunięty." : "The link you are trying to open is invalid, has expired, or has been removed.",
-    back: lang === "pl" ? "Powrót do strony głównej" : "Back to home",
-  };
+  const t = getDictionary(await getServerLang());
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <>
+      <title>{`${t.notFound.title} | QR Shorter`}</title>
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-        <h1 className="text-8xl font-extrabold text-primary sm:text-9xl">404</h1>
-        <p className="mt-4 text-lg font-semibold text-muted">{copy.heading}</p>
-        <p className="mt-2 text-base text-muted">{copy.description}</p>
-        <Link
-          href="/"
-          className="mt-8 min-h-11 rounded-xl bg-primary px-6 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      <main className="mx-auto flex w-full max-w-[28.25rem] flex-1 flex-col items-center justify-center px-4 py-12 text-center">
+        {/* The zero is a QR finder pattern. */}
+        <div
+          role="img"
+          aria-label="404"
+          className="flex items-center gap-3 text-[128px] font-extrabold leading-[92px] tracking-tighter text-primary"
         >
-          {copy.back}
+          <span aria-hidden="true">4</span>
+          <svg aria-hidden="true" width="92" height="92" viewBox="0 0 7 7">
+            <path
+              fill="currentColor"
+              fillRule="evenodd"
+              d="M1 0h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V1a1 1 0 0 1 1-1zM1 1v5h5V1z"
+            />
+            <rect x="2" y="2" width="3" height="3" rx="0.4" fill="currentColor" />
+          </svg>
+          <span aria-hidden="true">4</span>
+        </div>
+        <h1 className="mt-10 text-[1.625rem] font-extrabold leading-tight tracking-tight">{t.notFound.title}</h1>
+        <p className="mt-3 text-pretty text-base leading-relaxed text-muted">{t.notFound.description}</p>
+        <RequestedAddress />
+        <Link href="/" className="btn-primary mt-8 w-full">
+          {t.notFound.shorten}
+        </Link>
+        <Link href="/history" className="btn-secondary mt-3 w-full">
+          {t.notFound.history}
         </Link>
       </main>
-    </div>
+    </>
   );
 }
